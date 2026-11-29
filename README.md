@@ -6,9 +6,9 @@
 
 Generate editable Excalidraw diagrams from DSL, JSON, or Graphviz DOT. Built for agents and scripts.
 
-An independent package, not the [official Excalidraw CLI](https://github.com/excalidraw/cli).
+An independent package, not the [official Excalidraw CLI](https://plus.excalidraw.com/docs/cli).
 
-[Website](https://excalidraw-cli.promptside.studio/) | [Claude Code and Cursor guide](https://excalidraw-cli.promptside.studio/guides/claude-code-cursor-architecture-diagrams/) | [Examples](https://excalidraw-cli.promptside.studio/examples/)
+[Website](https://excalidraw-cli.promptside.studio/?utm_source=github-readme&utm_medium=referral&utm_campaign=launch-dec-2026) | [Claude Code and Cursor guide](https://excalidraw-cli.promptside.studio/guides/claude-code-cursor-architecture-diagrams/?utm_source=github-readme&utm_medium=referral&utm_campaign=launch-dec-2026) | [Examples](https://excalidraw-cli.promptside.studio/examples/)
 
 <p align="center">
   <img alt="Recorded terminal session creating and exporting a diagram with excalidraw-cli" src="docs/demo.gif" />
