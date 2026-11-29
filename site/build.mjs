@@ -131,7 +131,10 @@ const tokens = {
     'Run once with npx'
   ),
   BREW: code('brew install swiftlysingh/tap/excalidraw-cli', 'Install with Homebrew'),
-  EXPORT: code('excalidraw-cli convert flow.excalidraw --format png', 'Export a PNG'),
+  EXPORT: code(
+    'npx --yes @swiftlysingh/excalidraw-cli convert flow.excalidraw --format png',
+    'Export a PNG without a global install'
+  ),
   GEMINI: code(
     'gemini extensions install https://github.com/swiftlysingh/excalidraw-cli',
     'Terminal'
