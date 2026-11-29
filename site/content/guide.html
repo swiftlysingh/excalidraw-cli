@@ -1,0 +1,252 @@
+<article class="guide wrap">
+  <header class="article-header">
+    <p class="breadcrumb"><a href="/">excalidraw-cli</a> / Guide</p>
+    <h1>Make Claude Code or Cursor draw architecture diagrams with excalidraw-cli</h1>
+    <p class="lead">
+      Give your agent a skill, ask it to read your code, and get an editable Excalidraw file plus a
+      PNG preview.
+    </p>
+    <p>
+      This independent package generates diagrams from DSL, JSON, or Graphviz DOT with auto-layout
+      and PNG/SVG export. It is not the official Excalidraw CLI.
+    </p>
+  </header>
+  <div class="article-layout">
+    <aside class="toc">
+      <nav aria-label="On this page">
+        <p>On this page</p>
+        <a href="#which-tool">Choose the right tool</a
+        ><a href="#install">Install the skill and CLI</a
+        ><a href="#prompt">Give your agent a prompt</a><a href="#example">A worked example</a
+        ><a href="#commands">Create and export</a><a href="#edit">Edit in Excalidraw</a
+        ><a href="#troubleshooting">Troubleshooting</a>
+      </nav>
+    </aside>
+    <div class="article-content">
+      <section id="which-tool">
+        <h2>What you get, and which tool to use</h2>
+        <p>
+          Use <code>@swiftlysingh/excalidraw-cli</code> when you want an AI agent to make an
+          architecture diagram as a local file. The agent writes text; the CLI lays it out and
+          creates editable shapes. You can also run every command yourself.
+        </p>
+        <div
+          class="table-scroll"
+          tabindex="0"
+          role="region"
+          aria-label="Excalidraw tool comparison"
+        >
+          <table>
+            <thead>
+              <tr>
+                <th>Tool</th>
+                <th>Use it for</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">This package</th>
+                <td>
+                  DSL, JSON, or Graphviz DOT to editable <code>.excalidraw</code> files, with
+                  auto-layout and PNG/SVG export. Agents use a skill and shell commands.
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a href="https://github.com/excalidraw/cli">Official Excalidraw CLI</a>
+                </th>
+                <td>
+                  A separate tool for rendering and Mermaid workflows. Check its own documentation
+                  for its commands.
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a href="https://github.com/excalidraw/excalidraw-mcp">Official Excalidraw MCP</a>
+                </th>
+                <td>
+                  A separate integration for an MCP-capable client. This package does not provide an
+                  MCP server.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          You do not need an Excalidraw account to generate local files with this CLI. Your agent
+          needs permission to read the relevant code, write files, and run commands.
+        </p>
+      </section>
+      <section id="install">
+        <h2>1. Install the skill and the CLI</h2>
+        <p>
+          From your project directory, run the skill installer and choose Claude Code or Cursor when
+          prompted.
+        </p>
+        {{INSTALL}}
+        <p>
+          The skill contains instructions and examples for your agent. Install the CLI separately to
+          get the <code>excalidraw-cli</code> command.
+        </p>
+        {{CLI_INSTALL}}
+        <p>
+          Use Node.js 20.19.0 or newer. Check with <code>node --version</code>. On macOS, you can
+          use <code>brew install swiftlysingh/tap/excalidraw-cli</code> instead; Homebrew installs
+          Node too.
+        </p>
+        <p>
+          For a manual skill install, copy
+          <a href="https://github.com/swiftlysingh/excalidraw-cli/tree/main/skills/excalidraw-cli"
+            ><code>skills/excalidraw-cli</code></a
+          >
+          to <code>~/.claude/skills/</code> or <code>~/.cursor/skills/</code>. Start a new agent
+          session if the skill does not appear.
+        </p>
+      </section>
+      <section id="prompt">
+        <h2>2. Ask your agent to read the code first</h2>
+        <p>
+          Open the project in Claude Code or Cursor. Ask for a small diagram of one flow or
+          subsystem before mapping a large repo.
+        </p>
+        {{PROMPT}}
+        <p>
+          Check the proposed components and connections against the code. The agent decides what the
+          architecture is; the CLI only turns its input into a diagram.
+        </p>
+      </section>
+      <section id="example">
+        <h2>3. Try a small worked example</h2>
+        <p>
+          This example represents a web app calling an API. The API writes to a database and queues
+          a background job; the worker also writes to that database. It is an illustrative system,
+          not a claim about your repo.
+        </p>
+        <p>Save this as <code>architecture.dsl</code>, or download the source below.</p>
+        {{ARCHITECTURE_SOURCE}}
+        <p>
+          <code>@direction TB</code> lays out the graph top to bottom. Reusing the same label and
+          shape refers to the same node, so <code>[[Database]]</code> is shared by the API and
+          worker.
+        </p>
+        <figure class="worked-example">
+          {{ARCHITECTURE_IMAGE}}
+          <figcaption>Actual CLI output from the source above.</figcaption>
+        </figure>
+        {{ARCHITECTURE_DOWNLOADS}}
+      </section>
+      <section id="commands">
+        <h2>4. Create the editable file, then export it</h2>
+        <p>
+          Run these commands in the folder containing <code>architecture.dsl</code>.
+          <code>parse</code> checks the input. <code>create</code> writes the scene.
+          <code>convert</code> exports an image.
+        </p>
+        {{COMMANDS}}
+        <p>
+          You now have <code>architecture.excalidraw</code>, <code>architecture.png</code>, and
+          <code>architecture.svg</code>. Keep the DSL for regeneration and the scene for manual
+          editing.
+        </p>
+        <details>
+          <summary>Run without a global CLI install</summary>
+          <p>
+            Use the scoped npm package through <code>npx</code>. The skill can use this form too.
+          </p>
+          {{NPX}}
+        </details>
+        <details>
+          <summary>Use JSON or Graphviz DOT instead</summary>
+          <p>
+            File extensions <code>.json</code>, <code>.dot</code>, and <code>.gv</code> select the
+            input format automatically. For inline input or stdin, set <code>--format</code>. DOT
+            subgraphs are flattened.
+          </p>
+          {{OTHER_FORMATS}}
+          <p>
+            The <a href="https://github.com/swiftlysingh/excalidraw-cli#json-api">README</a> has the
+            JSON node and edge schema.
+          </p>
+        </details>
+      </section>
+      <section id="edit">
+        <h2>5. Edit in Excalidraw</h2>
+        <p>
+          Open <a href="https://excalidraw.com">excalidraw.com</a> and choose
+          <strong>Open</strong> from the main menu, then select
+          <code>architecture.excalidraw</code>. You can also drag the file onto the canvas.
+        </p>
+        <p>
+          Move shapes, edit labels, and add annotations, then save the scene. PNG and SVG are
+          exported images; keep the <code>.excalidraw</code> file for editing.
+        </p>
+        <p>
+          Regenerating from DSL creates a fresh layout. It does not preserve manual canvas changes.
+          Save your edited scene separately if you want to keep both versions.
+        </p>
+      </section>
+      <section id="troubleshooting">
+        <h2>Troubleshooting</h2>
+        <details>
+          <summary>The agent cannot find the skill</summary>
+          <p>
+            Run the skill installer from the project folder and select your agent. Check that the
+            <code>excalidraw-cli</code> skill is installed, then start a new session and explicitly
+            ask it to use that skill. Manual install paths are listed above.
+          </p>
+        </details>
+        <details>
+          <summary>The shell says "command not found"</summary>
+          <p>
+            Install the scoped package with
+            <code>npm install -g @swiftlysingh/excalidraw-cli</code>, or use the
+            <code>npx --yes @swiftlysingh/excalidraw-cli</code> form. The skill installer does not
+            install the CLI binary.
+          </p>
+        </details>
+        <details>
+          <summary>Creating a PNG or SVG fails</summary>
+          <p>
+            <code>create</code> only writes Excalidraw JSON. Use
+            <code>-o architecture.excalidraw</code>, then run
+            <code>convert architecture.excalidraw --format png</code> or <code>--format svg</code>.
+            Upgrade to Node.js 20.19.0 or newer if the runtime fails.
+          </p>
+        </details>
+        <details>
+          <summary>The DSL fails to parse, or two nodes merge</summary>
+          <p>
+            Run <code>excalidraw-cli parse architecture.dsl</code> to check the input. Labeled edges
+            need matching arrows, such as <code>[API] -&gt; "read" -&gt; [[Database]]</code>. Nodes
+            with the same label and shape become one node. Give separate components distinct labels,
+            or use JSON with distinct IDs.
+          </p>
+        </details>
+        <details>
+          <summary>The layout is too wide or crowded</summary>
+          <p>
+            Try <code>--direction TB</code> or <code>--direction LR</code> on <code>create</code>,
+            and adjust <code>--spacing 80</code>. Split large systems into smaller diagrams. You can
+            finish the layout by hand in Excalidraw.
+          </p>
+        </details>
+        <details>
+          <summary>An image is missing</summary>
+          <p>
+            Image nodes require local files. Relative paths resolve from the command's working
+            directory. Remote HTTP image URLs are skipped with a warning. Check the path and run the
+            command again.
+          </p>
+        </details>
+      </section>
+      <div class="article-end">
+        <h2>Try a flow from the gallery.</h2>
+        <p>
+          Start with a caching API, a validation branch, or a retry loop. Every example includes
+          source and editable output.
+        </p>
+        <a class="button" href="/examples/">Browse the examples</a>
+      </div>
+    </div>
+  </div>
+</article>
