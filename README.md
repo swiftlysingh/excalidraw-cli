@@ -4,11 +4,17 @@
   <a href="https://github.com/swiftlysingh/excalidraw-cli/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
 </p>
 
-Generate Excalidraw diagrams from DSL, JSON, or Graphviz DOT. Built for agents and scripts.
+Generate editable Excalidraw diagrams from DSL, JSON, or Graphviz DOT. Built for agents and scripts.
+
+An independent package, not the [official Excalidraw CLI](https://github.com/excalidraw/cli).
+
+[Website](https://excalidraw-cli.promptside.studio/) | [Claude Code and Cursor guide](https://excalidraw-cli.promptside.studio/guides/claude-code-cursor-architecture-diagrams/) | [Examples](https://excalidraw-cli.promptside.studio/examples/)
 
 <p align="center">
-  <img alt="This repository's src/ turned into an architecture diagram with excalidraw-cli" src="docs/demo.gif" />
+  <img alt="Recorded terminal session creating and exporting a diagram with excalidraw-cli" src="docs/demo.gif" />
 </p>
+
+Recorded terminal session, not an agent run.
 
 ## Features
 
