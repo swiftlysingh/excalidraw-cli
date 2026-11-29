@@ -1,20 +1,25 @@
 <section class="wrap gallery-page">
   <header class="article-header">
     <p class="breadcrumb"><a href="/">excalidraw-cli</a> / Examples</p>
-    <h1>Text in.<br />Editable diagrams out.</h1>
+    <h1>Excalidraw architecture diagram examples</h1>
     <p class="lead">
-      Real examples from the repository's agent skill. Each preview and download is generated from
-      its DSL source when this site builds.
-    </p>
-    <p>
-      Download an editable file and open it in <a href="https://excalidraw.com">Excalidraw</a>, or
-      use the source as a starting point for your agent.
+      A few diagrams generated with excalidraw-cli. The <a href="{{GUIDE}}">how-to</a> walks through
+      the commands.
     </p>
   </header>
-  <div class="gallery">{{GALLERY}}</div>
+  <div class="featured-gallery">{{FEATURED}}</div>
+  <section class="source-section">
+    <h2>Recreate a diagram from source</h2>
+    <p>
+      These four examples come from the repository's agent skill. The build generates their editable
+      files and PNG/SVG downloads directly from the DSL.
+    </p>
+    <div class="gallery">{{GALLERY}}</div>
+  </section>
   <div class="closing">
-    <h2>Want Claude Code or Cursor to draw your system?</h2>
-    <p>Install the skill and follow a complete architecture example.</p>
-    <a class="button" href="{{GUIDE}}">Follow the guide</a>
+    <p>
+      Back to the <a href="/">product page</a>, or follow the
+      <a href="{{GUIDE}}">Claude Code and Cursor how-to</a>.
+    </p>
   </div>
 </section>

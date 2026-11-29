@@ -17,6 +17,7 @@ if (POSTHOG_PROJECT_KEY) {
   posthog.init(POSTHOG_PROJECT_KEY, {
     api_host: POSTHOG_HOST,
     autocapture: false,
+    // The SDK reads utm_* campaign properties from the unmodified page URL.
     capture_pageview: true,
     capture_pageleave: true,
     persistence: 'memory',
