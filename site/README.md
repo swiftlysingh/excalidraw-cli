@@ -14,9 +14,9 @@ Open `http://localhost:4173`. All paths assume the custom domain's root. Generat
 
 ## Enable Pages after merge
 
-1. In the `promptside.studio` DNS zone, add a CNAME record named `excalidraw-cli` pointing to `swiftlysingh.github.io`. Do not put a URL or repository path in the target.
-2. In GitHub repository **Settings > Pages > Build and deployment**, select **GitHub Actions** as the source.
-3. Set **Custom domain** to `excalidraw-cli.promptside.studio`. The build also writes a `CNAME` file with this hostname. Wait for GitHub's DNS check and certificate provisioning, then enable **Enforce HTTPS**.
+1. In GitHub repository **Settings > Pages > Build and deployment**, select **GitHub Actions** as the source.
+2. Save **Custom domain** as `excalidraw-cli.promptside.studio` before publishing DNS. The build also writes a `CNAME` file with this hostname.
+3. In the `promptside.studio` DNS zone, add a CNAME record named `excalidraw-cli` pointing to `swiftlysingh.github.io`. Do not put a URL or repository path in the target. Wait for GitHub's DNS check and certificate provisioning, then enable **Enforce HTTPS**.
 4. Run the **Product site** workflow on `main` if the merge build ran before Pages was enabled. PR builds validate and upload an artifact; only `main` can deploy.
 
 No DNS or Pages settings are changed by this PR. The deploy job requires the Pages settings above. The workflow runs on Ubuntu and uses the `github-pages` environment.

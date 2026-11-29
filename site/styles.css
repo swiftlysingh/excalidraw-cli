@@ -218,6 +218,12 @@ h1 code {
   margin-top: 20px;
   color: var(--muted);
 }
+.setup {
+  min-width: 0;
+}
+pre:focus-visible {
+  outline-offset: -3px;
+}
 .setup .code-block + .code-block {
   margin-top: 18px;
 }
