@@ -92,8 +92,13 @@ function downloads(example) {
   return `<p class="downloads muted">Download: <a href="/examples/${example.slug}.excalidraw" download>.excalidraw</a><a href="/examples/${example.slug}.png" download>PNG</a><a href="/examples/${example.slug}.svg" download>SVG</a><a href="/examples/${example.slug}.dsl" download>DSL</a></p>`;
 }
 // Each diagram links to its full-size file, since wide ones shrink to fit the column.
-const figure = ({ href, width, height, alt, caption = '', dark = false, loading = 'lazy' }) =>
-  `<figure class="diagram${dark ? ' dark' : ''}"><a href="${href}"><img src="${href}" width="${width}" height="${height}" alt="${escape(alt)}" loading="${loading}" decoding="async"></a>${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`;
+// Tall diagrams are capped in the width/height attributes rather than in CSS, so the
+// browser reserves the final box before the image loads and the page does not shift.
+const MAX_DIAGRAM_HEIGHT = 560;
+const figure = ({ href, width, height, alt, caption = '', dark = false, loading = 'lazy' }) => {
+  const scale = Math.min(1, MAX_DIAGRAM_HEIGHT / height);
+  return `<figure class="diagram${dark ? ' dark' : ''}"><a href="${href}"><img src="${href}" width="${Math.round(width * scale)}" height="${Math.round(height * scale)}" alt="${escape(alt)}" loading="${loading}" decoding="async"></a>${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`;
+};
 const diagram = (example, loading) =>
   figure({ href: `/examples/${example.slug}.svg`, alt: example.description, loading, ...example });
 const gallery = examples
