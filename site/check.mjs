@@ -55,12 +55,8 @@ for (const route of routes) {
 }
 let links = 0;
 for (const [route, doc] of documents) {
-  for (const node of doc.querySelectorAll('[href], [src], [srcset], [data-demo-src]')) {
-    const href =
-      node.getAttribute('href') ??
-      node.getAttribute('src') ??
-      node.getAttribute('srcset') ??
-      node.getAttribute('data-demo-src');
+  for (const node of doc.querySelectorAll('[href], [src]')) {
+    const href = node.getAttribute('href') ?? node.getAttribute('src');
     if (/^(https?:|data:)/.test(href)) continue;
     const url = new URL(href, `${origin}${route}`);
     const path = url.pathname.endsWith('/') ? `${url.pathname}index.html` : url.pathname;
@@ -82,31 +78,26 @@ const expectedTitles = [
   'Make Claude Code or Cursor draw architecture diagrams',
 ];
 assert.deepEqual([...titles], expectedTitles);
-assert.equal(gallery.querySelectorAll('.featured-example').length, 3);
+// Three README images plus one diagram per generated example.
+assert.equal(gallery.querySelectorAll('figure.diagram').length, 7);
 for (const doc of documents.values()) {
-  // Generated diagrams ship a transparent light and dark export, picked by color scheme.
-  for (const picture of doc.querySelectorAll('picture')) {
-    const dark = picture.querySelector('source[media="(prefers-color-scheme: dark)"]');
-    const light = picture.querySelector('img').getAttribute('src');
-    assert.equal(dark.getAttribute('srcset'), light.replace(/-light\.svg$/, '-dark.svg'));
-  }
   for (const link of doc.querySelectorAll('a[href^="/"]')) {
     assert(!new URL(link.getAttribute('href'), origin).search, 'Internal link must be untagged');
   }
 }
-assert(documents.get('/').querySelector('link[rel="preload"][href="/fonts/recursive.woff2"]'));
+assert(documents.get(routes[2]).querySelector('details.recording img[loading="lazy"]'));
 
-assert.equal(gallery.querySelectorAll('.source-example').length, 4);
+assert.equal(gallery.querySelectorAll('.example').length, 4);
 for (const link of gallery.querySelectorAll('a[download][href$=".excalidraw"]')) {
   const scene = JSON.parse(await readFile(resolve(out, `.${link.getAttribute('href')}`), 'utf8'));
   assert.equal(scene.type, 'excalidraw');
   assert(scene.elements.length > 0);
   assert.equal(scene.source, 'https://github.com/swiftlysingh/excalidraw-cli');
 }
-// Highlighting splits DSL into spans; copying must still yield the exact source file.
-for (const example of gallery.querySelectorAll('.source-example')) {
+// The Copy button must yield the exact source file shown next to each diagram.
+for (const example of gallery.querySelectorAll('.example')) {
   const source = await readFile(resolve(out, `examples/${example.id}.dsl`), 'utf8');
-  assert.equal(example.querySelector('.dsl code').textContent, source.trim());
+  assert.equal(example.querySelector('pre code').textContent, source.trim());
 }
 const og = await readFile(resolve(out, 'assets/og.png'));
 assert.equal(og.subarray(1, 4).toString(), 'PNG');

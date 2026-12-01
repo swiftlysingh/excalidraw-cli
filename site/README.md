@@ -10,7 +10,7 @@ node site/check.mjs
 python3 -m http.server 4173 --directory site/dist
 ```
 
-Open `http://localhost:4173`. All paths assume the custom domain's root. Generated HTML, example files, light and dark diagram previews, and the Open Graph PNG live in ignored `site/dist/`. The build copies the README PNGs from `assets/` and the terminal GIF from `docs/demo.gif`. The Recursive variable font is self-hosted from `site/fonts/` under the SIL Open Font License. Edit the three page bodies in `site/content/`, shared layout and SEO in `site/build.mjs`, and styles in `site/styles.css`.
+Open `http://localhost:4173`. All paths assume the custom domain's root. Generated HTML, example files, and the Open Graph PNG live in ignored `site/dist/`. The build copies the README PNGs from `assets/` and the terminal GIF from `docs/demo.gif`. Pages use the system font stack, with no web fonts. Edit the three page bodies in `site/content/`, shared layout and SEO in `site/build.mjs`, and styles in `site/styles.css`.
 
 ## Enable Pages after merge
 

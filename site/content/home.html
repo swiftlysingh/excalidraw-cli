@@ -1,197 +1,174 @@
-<section class="hero wrap">
-  <h1>
-    Ask Claude Code or Cursor to draw an architecture diagram, and they write an editable
-    <code>.excalidraw</code> file.
-  </h1>
-  <div class="hero-copy">
-    <p class="lead">
-      This package generates diagrams from DSL, JSON, or Graphviz DOT. It is not the official
-      <a href="https://plus.excalidraw.com/docs/cli">Excalidraw CLI</a>.
-    </p>
-    {{INSTALL}}
-    <p class="hero-note">
-      Auto-layout, with PNG and SVG export. An independent package by Pushpinder Singh.
-      <a href="{{GUIDE}}">Read the how-to</a> or <a href="#install">run it without an agent</a>.
-    </p>
-  </div>
-  <div class="hero-source">{{ARCHITECTURE_SOURCE}}</div>
-  <figure class="hero-result">
-    {{ARCHITECTURE_HERO}}
-    <figcaption>
-      <p>
-        This repo's own architecture, written as {{ARCHITECTURE_LINES}} lines of DSL. The site build
-        runs <code>excalidraw-cli create</code> on it, so the drawing above is real output.
-      </p>
-      {{ARCHITECTURE_DOWNLOADS}}
-    </figcaption>
-  </figure>
-</section>
+<h1>excalidraw-cli</h1>
+<p class="lead">
+  Generate editable Excalidraw diagrams from DSL, JSON, or Graphviz DOT, with auto-layout and PNG or
+  SVG export. Install it as a skill and Claude Code or Cursor can draw architecture diagrams for
+  you.
+</p>
+<p class="note">
+  This is <code>@swiftlysingh/excalidraw-cli</code>, an independent package by Pushpinder Singh. It
+  is not the official <a href="https://plus.excalidraw.com/docs/cli">Excalidraw CLI</a>.
+</p>
 
-<section class="section wrap how" aria-labelledby="how-title">
-  <div>
-    <h2 id="how-title">How it works</h2>
-    <ol class="steps">
-      <li>
-        <h3>Install the skill</h3>
-        <p>Run <code>npx skills add swiftlysingh/excalidraw-cli</code>.</p>
-      </li>
-      <li>
-        <h3>Ask for a diagram</h3>
-        <p>Ask Claude Code or Cursor to draw a diagram of a repo, a service, or a process.</p>
-        {{PROMPT}}
-      </li>
-      <li>
-        <h3>Keep the editable file</h3>
-        <p>
-          The agent writes a short DSL, JSON, or Graphviz DOT file, then runs
-          <code>excalidraw-cli create</code>. You get a <code>.excalidraw</code> file in the repo.
-          If you asked for a preview, it runs <code>convert</code> to write a PNG or SVG.
-        </p>
-      </li>
-    </ol>
-  </div>
-  <div class="how-recording">{{DEMO}}</div>
-</section>
+<h2 id="install">Install the agent skill</h2>
+<p>Add the skill to Claude Code, Cursor, or Codex:</p>
+{{INSTALL}}
+<p>Then ask for a diagram:</p>
+{{PROMPT}}
+<p>
+  The agent writes a short DSL file, runs <code>excalidraw-cli create</code>, and leaves an editable
+  <code>.excalidraw</code> file in your repo. If you asked for a preview, it runs
+  <code>convert</code> to write a PNG or SVG. The <a href="{{GUIDE}}">guide</a> covers Gemini CLI,
+  the Claude Code plugin, and troubleshooting.
+</p>
 
-<section class="section wrap install" id="install" aria-labelledby="install-title">
-  <div class="section-head">
-    <h2 id="install-title">Run it yourself</h2>
-    <p>
-      You can also run those commands yourself. Use <code>npx</code> to run the CLI once, or install
-      it with Homebrew. The file you keep is the <code>.excalidraw</code> one.
-    </p>
-    <p>
-      Want the walkthrough, including Gemini CLI and the Claude Code plugin? Read
-      <a href="{{GUIDE}}">the how-to</a>.
-    </p>
-  </div>
-  <div class="install-commands">
-    {{ONCE}}{{BREW}}
-    <p>
-      If you installed with Homebrew, the same create command is <code>excalidraw-cli create</code>.
-      Open the file in <a href="https://excalidraw.com">Excalidraw</a>, or export a PNG.
-    </p>
-    {{EXPORT}}
-  </div>
-</section>
+<h2 id="cli">Use the CLI directly</h2>
+<p>Run it once with <code>npx</code>:</p>
+{{ONCE}}
+<p>Or install it with Homebrew, then use <code>excalidraw-cli create</code>:</p>
+{{BREW}}
+<p>
+  <code>create</code> only writes the <code>.excalidraw</code> file. Export an image in a second
+  step:
+</p>
+{{EXPORT}}
+<p>
+  Open the file in <a href="https://excalidraw.com">Excalidraw</a> to edit it. Node.js 20.19 or
+  newer.
+</p>
 
-<section class="section wrap" aria-labelledby="compare-title">
-  <div class="section-head">
-    <h2 id="compare-title">Compared with the official tools</h2>
-    <p>
-      The official tools do a different job. Both of them are official Excalidraw products. This one
-      is not.
-    </p>
-  </div>
-  <div class="table-wrap">
-    <table class="compare">
-      <thead>
-        <tr>
-          <th scope="col">Tool</th>
-          <th scope="col">What it does</th>
-          <th scope="col">Account</th>
-          <th scope="col">Needs</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr class="this-package">
-          <th scope="row"><code>@swiftlysingh/excalidraw-cli</code> <span>This package</span></th>
-          <td data-label="What it does">
-            Generates a new <code>.excalidraw</code> file on your machine from DSL, JSON, or DOT.
-            There is no MCP server in this package today.
-          </td>
-          <td data-label="Account">None. Everything runs on your machine.</td>
-          <td data-label="Needs">Node.js 20.19 or newer</td>
-        </tr>
-        <tr>
-          <th scope="row">
-            <a href="https://plus.excalidraw.com/docs/cli"><code>@excalidraw/cli</code></a>
-          </th>
-          <td data-label="What it does">
-            The <code>excalidraw</code> command. Renders an existing drawing to PNG or SVG, and can
-            turn Mermaid into an Excalidraw scene.
-          </td>
-          <td data-label="Account">Workspace commands need an Excalidraw+ login.</td>
-          <td data-label="Needs">Node.js 22 or newer</td>
-        </tr>
-        <tr>
-          <th scope="row">
-            <a href="https://plus.excalidraw.com/docs/mcp/getting-started">Excalidraw MCP</a>
-          </th>
-          <td data-label="What it does">
-            Connects Claude, Cursor, or another MCP client to an Excalidraw+ workspace.
-          </td>
-          <td data-label="Account">An Excalidraw+ workspace, plus OAuth or an API key.</td>
-          <td data-label="Needs">An MCP client</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-  <p class="after-table">
-    If you already have Mermaid, or you want to render a drawing that already exists, use the
-    official CLI. If you want an agent to build a diagram from a repo or a prompt and drop an
-    editable file next to your code, use this skill. The <a href="{{GUIDE}}">how-to</a> has the
-    longer comparison.
+<h2 id="example">Example</h2>
+<p>This repo's own architecture, written as {{ARCHITECTURE_LINES}} lines of DSL:</p>
+{{ARCHITECTURE_SOURCE}} {{ARCHITECTURE_DIAGRAM}} {{ARCHITECTURE_DOWNLOADS}}
+<p>
+  The site build runs <code>excalidraw-cli create</code> on that source, so the diagram is real
+  output. See more in the <a href="/examples/">examples</a>.
+</p>
+
+<h2 id="syntax">DSL syntax</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="DSL syntax">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Syntax</th>
+        <th scope="col">Draws</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>[Label]</code></td>
+        <td>Rectangle, for a step or component</td>
+      </tr>
+      <tr>
+        <td><code>{Label}</code></td>
+        <td>Diamond, for a decision</td>
+      </tr>
+      <tr>
+        <td><code>(Label)</code></td>
+        <td>Ellipse, for a start or end</td>
+      </tr>
+      <tr>
+        <td><code>[[Label]]</code></td>
+        <td>Database</td>
+      </tr>
+      <tr>
+        <td><code>[A] -&gt; [B]</code></td>
+        <td>Arrow. <code>&lt;-&gt;</code> points both ways, <code>--&gt;</code> is dashed</td>
+      </tr>
+      <tr>
+        <td><code>[A] -&gt; "label" -&gt; [B]</code></td>
+        <td>Labeled arrow</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<p>
+  The <a href="{{GITHUB}}">README</a> has the full syntax, including images, inline styles, and the
+  JSON format.
+</p>
+
+<h2 id="compare">How this differs from the official tools</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Comparison with the official tools">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Tool</th>
+        <th scope="col">What it does</th>
+        <th scope="col">Account</th>
+        <th scope="col">Needs</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row"><code>@swiftlysingh/excalidraw-cli</code> (this package)</th>
+        <td>
+          Generates a new <code>.excalidraw</code> file on your machine from DSL, JSON, or DOT.
+          There is no MCP server in this package today.
+        </td>
+        <td>None. Everything runs on your machine.</td>
+        <td>Node.js 20.19 or newer</td>
+      </tr>
+      <tr>
+        <th scope="row">
+          <a href="https://plus.excalidraw.com/docs/cli"><code>@excalidraw/cli</code></a>
+        </th>
+        <td>
+          The <code>excalidraw</code> command. Renders an existing drawing to PNG or SVG, and can
+          turn Mermaid into an Excalidraw scene.
+        </td>
+        <td>Workspace commands need an Excalidraw+ login.</td>
+        <td>Node.js 22 or newer</td>
+      </tr>
+      <tr>
+        <th scope="row">
+          <a href="https://plus.excalidraw.com/docs/mcp/getting-started">Excalidraw MCP</a>
+        </th>
+        <td>Connects Claude, Cursor, or another MCP client to an Excalidraw+ workspace.</td>
+        <td>An Excalidraw+ workspace, plus OAuth or an API key.</td>
+        <td>An MCP client</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<p>
+  If you already have Mermaid, or you want to render a drawing that already exists, use the official
+  CLI. If you want an agent to build a diagram from a repo or a prompt and drop an editable file
+  next to your code, use this skill.
+</p>
+
+<h2 id="faq">FAQ</h2>
+<details>
+  <summary>Is this the official Excalidraw CLI?</summary>
+  <p>
+    No. The official
+    <a href="https://plus.excalidraw.com/docs/cli"><code>@excalidraw/cli</code></a> renders existing
+    drawings and converts Mermaid. This package, <code>@swiftlysingh/excalidraw-cli</code>,
+    generates a new <code>.excalidraw</code> file from DSL, JSON, or DOT.
   </p>
-</section>
-
-<section class="section wrap example-feature" aria-labelledby="example-title">
-  <div class="example-text">
-    <h2 id="example-title">Branches and loops</h2>
-    <p>
-      Decisions, labeled edges, and loops use the same short syntax. This retry pattern is one of
-      the examples that ship with the agent skill.
-    </p>
-    {{RETRY_SOURCE}} {{RETRY_DOWNLOADS}}
-    <p><a class="button" href="/examples/">Browse the examples</a></p>
-  </div>
-  {{RETRY_DIAGRAM}}
-</section>
-
-<section class="section wrap faq" aria-labelledby="faq-title">
-  <h2 id="faq-title">FAQ</h2>
-  <div>
-    <details>
-      <summary>Is this the official Excalidraw CLI?</summary>
-      <p>
-        No. The official
-        <a href="https://plus.excalidraw.com/docs/cli"><code>@excalidraw/cli</code></a> renders
-        existing drawings and converts Mermaid. This package,
-        <code>@swiftlysingh/excalidraw-cli</code>, generates a new <code>.excalidraw</code> file
-        from DSL, JSON, or DOT.
-      </p>
-    </details>
-    <details>
-      <summary>Do I need an Excalidraw+ account?</summary>
-      <p>No. Everything runs on your machine.</p>
-    </details>
-    <details>
-      <summary>What does the agent actually run?</summary>
-      <p>
-        <code>excalidraw-cli create</code> to write the <code>.excalidraw</code> file, then
-        <code>excalidraw-cli convert</code> if you asked for a PNG or SVG. <code>create</code> will
-        reject <code>-o file.png</code>. That export is a second step.
-      </p>
-    </details>
-    <details>
-      <summary>Is there an MCP server?</summary>
-      <p>
-        Not in this package. If your client asks for an Excalidraw+ login or an API key, that is the
-        official MCP, not this skill.
-      </p>
-    </details>
-    <details>
-      <summary>Can I edit the result?</summary>
-      <p>
-        Yes. Open the <code>.excalidraw</code> file at
-        <a href="https://excalidraw.com">excalidraw.com</a> with File &gt; Open, or import it into
-        Obsidian's Excalidraw plugin.
-      </p>
-    </details>
-  </div>
-</section>
-
-<section class="section wrap closing" aria-labelledby="closing-title">
-  <h2 id="closing-title">Need a walkthrough?</h2>
-  <a class="button" href="{{GUIDE}}">Make Claude Code or Cursor draw architecture diagrams</a>
-</section>
+</details>
+<details>
+  <summary>Do I need an Excalidraw+ account?</summary>
+  <p>No. Everything runs on your machine.</p>
+</details>
+<details>
+  <summary>What does the agent actually run?</summary>
+  <p>
+    <code>excalidraw-cli create</code> to write the <code>.excalidraw</code> file, then
+    <code>excalidraw-cli convert</code> if you asked for a PNG or SVG. <code>create</code> will
+    reject <code>-o file.png</code>. That export is a second step.
+  </p>
+</details>
+<details>
+  <summary>Is there an MCP server?</summary>
+  <p>
+    Not in this package. If your client asks for an Excalidraw+ login or an API key, that is the
+    official MCP, not this skill.
+  </p>
+</details>
+<details>
+  <summary>Can I edit the result?</summary>
+  <p>
+    Yes. Open the <code>.excalidraw</code> file at
+    <a href="https://excalidraw.com">excalidraw.com</a> with File &gt; Open, or import it into
+    Obsidian's Excalidraw plugin.
+  </p>
+</details>
