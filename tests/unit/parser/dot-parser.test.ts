@@ -170,17 +170,21 @@ describe('DOT Parser', () => {
       expect(result.edges.map((edge) => edge.style?.strokeStyle)).toEqual(['dashed', undefined]);
     });
 
-    it('fills style=filled nodes like Graphviz and keeps same-color outlines visible', () => {
+    it('keeps declared colors and only drops white outlines that would hide the node', () => {
       const result = parseDOT(`digraph {
         subgraph cluster_0 { style=filled; color=lightgrey; node [style=filled, color=white]; a0 -> a1; }
-        B [style=filled]; C [style=filled, color=red, fillcolor=blue]; D [color=red];
+        B [style=filled, color="#1e1e1e", fontcolor=white];
+        C [style=filled, fillcolor=yellow, color=yellow];
+        D [fillcolor=blue, color="#FFF"];
+        E [fillcolor="#ffffff", color=white];
       }`);
       expect(result.nodes.map((node) => node.style)).toEqual([
-        { backgroundColor: 'white' },
-        { backgroundColor: 'white' },
-        { backgroundColor: 'lightgrey' },
-        { backgroundColor: 'blue', strokeColor: 'red' },
-        { strokeColor: 'red' },
+        undefined,
+        undefined,
+        { strokeColor: '#1e1e1e' },
+        { backgroundColor: 'yellow', strokeColor: 'yellow' },
+        { backgroundColor: 'blue', strokeColor: '#FFF' },
+        { backgroundColor: '#ffffff' },
       ]);
     });
   });
@@ -345,7 +349,7 @@ describe('DOT Parser', () => {
     });
 
     it('keeps default spacing for missing or invalid nodesep and ranksep', () => {
-      const result = parseDOT('digraph { nodesep=wide; A -> B; }');
+      const result = parseDOT('digraph { nodesep=wide; ranksep="Infinity"; A -> B; }');
       expect(result.options.nodeSpacing).toBe(50);
       expect(result.options.rankSpacing).toBe(80);
     });
