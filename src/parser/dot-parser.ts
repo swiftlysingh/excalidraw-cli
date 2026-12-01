@@ -138,24 +138,22 @@ function extractNodeStyle(attributes: DotAttributes): NodeStyle | undefined {
   const style: NodeStyle = {};
   let hasStyle = false;
 
-  const styleAttr = getAttribute(attributes, 'style');
-  const color = getAttribute(attributes, 'color');
-  // Graphviz fills style=filled nodes with fillcolor, then color, then lightgrey.
-  const fillcolor =
-    getAttribute(attributes, 'fillcolor') ??
-    (styleAttr && hasStyleValue(styleAttr, 'filled') ? (color ?? 'lightgrey') : undefined);
+  const fillcolor = getAttribute(attributes, 'fillcolor');
   if (fillcolor) {
     style.backgroundColor = fillcolor;
     hasStyle = true;
   }
 
-  // Flattening drops cluster backgrounds, so an outline matching the fill
-  // (white on white in the classic cluster example) would hide the node.
-  if (color && color !== fillcolor) {
+  // Flattening drops cluster backgrounds, so a white outline with no fill
+  // (the classic Graphviz cluster example) would leave the node invisible.
+  const color = getAttribute(attributes, 'color');
+  const white = /^(white|#fff|#ffffff)$/i;
+  if (color && !(white.test(color) && (!fillcolor || white.test(fillcolor)))) {
     style.strokeColor = color;
     hasStyle = true;
   }
 
+  const styleAttr = getAttribute(attributes, 'style');
   if (styleAttr) {
     if (hasStyleValue(styleAttr, 'dashed')) {
       style.strokeStyle = 'dashed';
@@ -283,9 +281,13 @@ export function parseDOT(input: string): FlowchartGraph {
   if (direction) options.direction = direction;
   // DOT spacing is in inches; layout spacing is in pixels at 72 dpi.
   const nodeSpacing = parseFloat(getAttribute(graphAttributes, 'nodesep') ?? '') * 72;
-  if (nodeSpacing > 0) options.nodeSpacing = Math.round(nodeSpacing);
+  if (Number.isFinite(nodeSpacing) && nodeSpacing > 0) {
+    options.nodeSpacing = Math.round(nodeSpacing);
+  }
   const rankSpacing = parseFloat(getAttribute(graphAttributes, 'ranksep') ?? '') * 72;
-  if (rankSpacing > 0) options.rankSpacing = Math.round(rankSpacing);
+  if (Number.isFinite(rankSpacing) && rankSpacing > 0) {
+    options.rankSpacing = Math.round(rankSpacing);
+  }
 
   return {
     nodes: Array.from(
