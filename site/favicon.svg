@@ -1,21 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
-  <rect
-    x="3"
-    y="4"
-    width="33"
-    height="32"
-    rx="9"
-    fill="#e8e4ff"
-    stroke="#6554c0"
-    stroke-width="2"
-    transform="rotate(-4 20 20)"
-  />
-  <path
-    d="m15 13-7 7 7 7m10-14 7 7-7 7m-4-16-3 18"
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="8" fill="#ffe266" />
+  <g
     fill="none"
-    stroke="#403277"
-    stroke-width="2"
+    stroke="#191a2c"
+    stroke-width="2.2"
     stroke-linecap="round"
     stroke-linejoin="round"
-  />
+  >
+    <ellipse cx="10.5" cy="9.5" rx="5.5" ry="3.8" />
+    <rect x="15.5" y="19" width="11" height="7.5" rx="2.2" />
+    <path d="M10.5 13.3c0 5.2 1.6 8.6 4.4 9.4" />
+    <path d="m12.4 20.9 2.5 1.8-1.6 2.6" />
+  </g>
 </svg>

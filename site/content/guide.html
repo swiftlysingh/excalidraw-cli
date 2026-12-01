@@ -1,6 +1,6 @@
 <article class="guide wrap">
   <header class="article-header">
-    <p class="breadcrumb"><a href="/">excalidraw-cli</a> / Guide</p>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">excalidraw-cli</a> / Guide</nav>
     <h1>Make Claude Code or Cursor draw architecture diagrams with excalidraw-cli</h1>
     <p class="lead">
       You can ask Claude Code or Cursor to look at a repo and leave you an Excalidraw diagram you
@@ -15,7 +15,7 @@
   <div class="article-layout">
     <aside class="toc">
       <nav aria-label="On this page">
-        <p>On this page</p>
+        <h2>On this page</h2>
         <a href="#which-tool">Compare the tools</a><a href="#install">Install the skill</a
         ><a href="#prompt">The prompt</a><a href="#commands">The commands</a
         ><a href="#example">A worked example</a><a href="#edit">Edit the result</a
@@ -127,21 +127,23 @@
           parsers, then ELK layout, then the generator and a <code>.excalidraw</code> file, with PNG
           and SVG exports.
         </p>
-        <p>Download a fresh CLI rendering of that source:</p>
-        {{ARCHITECTURE_DOWNLOADS}}
+        <p>Here is a fresh CLI rendering of that source, generated when this site was built:</p>
+        {{ARCHITECTURE_DIAGRAM}} {{ARCHITECTURE_DOWNLOADS}}
         <p>
           The <a href="/examples/">examples gallery</a> has a few more diagrams, including this iOS
           app architecture.
         </p>
         <figure class="article-image">
-          <img
-            src="https://raw.githubusercontent.com/swiftlysingh/excalidraw-cli/main/assets/ios-app-architecture.png"
-            width="1620"
-            height="230"
-            loading="lazy"
-            decoding="async"
-            alt="An iOS app architecture, from a SwiftUI view and ViewModel through Core Data and an API service to a remote database"
-          />
+          <div class="sheet sheet-plain">
+            <img
+              src="/assets/ios-app-architecture.png"
+              width="1620"
+              height="230"
+              loading="lazy"
+              decoding="async"
+              alt="An iOS app architecture, from a SwiftUI view and ViewModel through Core Data and an API service to a remote database"
+            />
+          </div>
           <figcaption>
             A SwiftUI view and ViewModel talking to Core Data and an API service, then out to a
             remote database.

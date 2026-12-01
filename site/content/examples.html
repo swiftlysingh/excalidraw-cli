@@ -1,25 +1,30 @@
-<section class="wrap gallery-page">
+<div class="wrap gallery-page">
   <header class="article-header">
-    <p class="breadcrumb"><a href="/">excalidraw-cli</a> / Examples</p>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">excalidraw-cli</a> / Examples</nav>
     <h1>Excalidraw architecture diagram examples</h1>
     <p class="lead">
       A few diagrams generated with excalidraw-cli. The <a href="{{GUIDE}}">how-to</a> walks through
       the commands.
     </p>
   </header>
-  <div class="featured-gallery">{{FEATURED}}</div>
-  <section class="source-section">
-    <h2>Recreate a diagram from source</h2>
-    <p>
-      These four examples come from the repository's agent skill. The build generates their editable
-      files and PNG/SVG downloads directly from the DSL.
-    </p>
+  <section class="readme-examples" aria-labelledby="readme-title">
+    <h2 id="readme-title">From the README</h2>
+    <div class="featured-gallery">{{FEATURED}}</div>
+  </section>
+  <section class="source-section" aria-labelledby="source-title">
+    <div class="section-head">
+      <h2 id="source-title">Recreate a diagram from source</h2>
+      <p>
+        These four examples come from the repository's agent skill. The build generates their
+        editable files and PNG/SVG downloads directly from the DSL. Swap in any of the file names to
+        run them yourself.
+      </p>
+      {{GALLERY_COMMANDS}}
+    </div>
     <div class="gallery">{{GALLERY}}</div>
   </section>
-  <div class="closing">
-    <p>
-      Back to the <a href="/">product page</a>, or follow the
-      <a href="{{GUIDE}}">Claude Code and Cursor how-to</a>.
-    </p>
-  </div>
-</section>
+  <p class="page-end">
+    Back to the <a href="/">product page</a>, or follow the
+    <a href="{{GUIDE}}">Claude Code and Cursor how-to</a>.
+  </p>
+</div>

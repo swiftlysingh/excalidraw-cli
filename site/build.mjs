@@ -10,6 +10,8 @@ const out = resolve(site, 'dist');
 const origin = 'https://excalidraw-cli.promptside.studio';
 const repo = 'https://github.com/swiftlysingh/excalidraw-cli';
 const guide = '/guides/claude-code-cursor-architecture-diagrams/';
+// Every generated diagram renders at the same scale, so labels match in size across the site.
+const DIAGRAM_SCALE = 0.7;
 const escape = (text) =>
   text
     .replaceAll('&', '&amp;')
@@ -18,42 +20,70 @@ const escape = (text) =>
     .replaceAll('"', '&quot;');
 const campaign = (url) =>
   `${url}?utm_source=excalidraw-cli-site&utm_medium=referral&utm_campaign=launch-dec-2026`;
-const raw = 'https://raw.githubusercontent.com/swiftlysingh/excalidraw-cli/main';
-const code = (text, label) =>
-  `<div class="code-block"><div class="code-label"><span>${escape(label)}</span><button type="button" class="copy" aria-live="polite" hidden>Copy</button></div><pre tabindex="0"><code>${escape(text.trim())}</code></pre></div>`;
+const copyButton = '<button type="button" class="copy" aria-live="polite" hidden>Copy</button>';
+const code = (text, label, variant = '') =>
+  `<div class="code-block${variant ? ` ${variant}` : ''}"><div class="code-label"><span>${escape(label)}</span>${copyButton}</div><pre tabindex="0"><code>${escape(text.trim())}</code></pre></div>`;
+const dslNode = /(\[\[[^\]]*\]\]|\[[^\]]*\]|\([^)]*\)|\{[^}]*\}|&quot;.*?&quot;|--?&gt;)/g;
+function highlightLine(line) {
+  if (/^\s*#/.test(line)) return `<span class="tok-comment">${line}</span>`;
+  if (/^\s*@/.test(line)) return `<span class="tok-directive">${line}</span>`;
+  return line.replace(dslNode, (token) => {
+    if (token.endsWith('&gt;')) return `<span class="tok-arrow">${token}</span>`;
+    if (token.startsWith('&quot;')) return `<span class="tok-label">${token}</span>`;
+    const open = token.startsWith('[[') ? 2 : 1;
+    return `<span class="tok-shape">${token.slice(0, open)}</span>${token.slice(open, -open)}<span class="tok-shape">${token.slice(-open)}</span>`;
+  });
+}
+// Brackets are highlighted because they pick the shape: (ellipse), [box], {diamond}, [[database]].
+const dsl = (source, label) =>
+  `<div class="code-block dsl"><div class="code-label"><span>${escape(label)}</span>${copyButton}</div><pre tabindex="0"><code>${escape(
+    source.trim()
+  )
+    .split('\n')
+    .map((line) => `<span class="line">${highlightLine(line)}</span>`)
+    .join('\n')}</code></pre></div>`;
 
 await rm(out, { recursive: true, force: true });
-await mkdir(resolve(out, 'assets'), { recursive: true });
-await mkdir(resolve(out, 'examples'), { recursive: true });
+for (const dir of ['assets', 'examples', 'fonts'])
+  await mkdir(resolve(out, dir), { recursive: true });
 for (const name of ['styles.css', 'site.js', 'analytics.js', 'favicon.svg', 'CNAME']) {
   await cp(resolve(site, name), resolve(out, name));
 }
+for (const name of ['recursive.woff2', 'OFL.txt']) {
+  await cp(resolve(site, 'fonts', name), resolve(out, 'fonts', name));
+}
+for (const name of ['ios-app-architecture.png', 'leetcode.png', 'up.png']) {
+  await cp(resolve(root, 'assets', name), resolve(out, 'assets', name));
+}
+await cp(resolve(root, 'docs/demo.gif'), resolve(out, 'assets/demo.gif'));
 
-const descriptions = {
-  'api-flow': 'An API gateway checks the cache, calls a service on a miss, and returns a response.',
-  'decision-tree': 'Validate an input, then follow the success or error branch.',
-  'retry-pattern': 'Retry an operation with backoff until it succeeds or reaches the retry limit.',
-  'simple-flow': 'A small linear process, from initialization to completion.',
-};
-const titles = {
-  'api-flow': 'API request with caching',
-  'decision-tree': 'Input validation',
-  'retry-pattern': 'Retry with backoff',
-  'simple-flow': 'A simple process',
+const details = {
+  'api-flow': {
+    title: 'API request with caching',
+    description:
+      'An API gateway checks the cache, calls a service on a miss, and returns a response.',
+  },
+  'decision-tree': {
+    title: 'Input validation',
+    description: 'Validate an input, then follow the success or error branch.',
+  },
+  'retry-pattern': {
+    title: 'Retry with backoff',
+    description: 'Retry an operation with backoff until it succeeds or reaches the retry limit.',
+  },
+  'simple-flow': {
+    title: 'A simple process',
+    description: 'A small linear process, from initialization to completion.',
+  },
 };
 const examples = [];
 const exampleDir = resolve(root, 'skills/excalidraw-cli/examples');
 for (const name of (await readdir(exampleDir)).filter((name) => name.endsWith('.dsl')).sort()) {
   const slug = name.slice(0, -4);
   const source = await readFile(resolve(exampleDir, name), 'utf8');
+  const { title = slug, description = 'A DSL example from the repository.' } = details[slug] ?? {};
   examples.push(
-    await generate(
-      slug,
-      source,
-      titles[slug] ?? slug,
-      descriptions[slug] ?? 'A DSL example from the repository.',
-      `skills/excalidraw-cli/examples/${name}`
-    )
+    await generate(slug, source, title, description, `skills/excalidraw-cli/examples/${name}`)
   );
 }
 const architectureSource = await readFile(resolve(site, 'content/architecture.dsl'), 'utf8');
@@ -61,41 +91,56 @@ const architecture = await generate(
   'architecture',
   architectureSource,
   'This repository’s architecture',
-  'CLI and API feed parsers, layout, and a generator with editable Excalidraw and image outputs.',
+  'CLI and API feed DSL, JSON, and DOT parsers, then ELK layout, the generator, and an editable .excalidraw file with PNG and SVG exports.',
   'site/content/architecture.dsl'
 );
+const retry = examples.find((example) => example.slug === 'retry-pattern');
 
 async function generate(slug, source, title, description, sourcePath) {
   const sceneJSON = await createFlowchartFromDSL(source);
   const scene = JSON.parse(sceneJSON);
-  const png = await convertToPNG(scene, { padding: 32, scale: 1.5 });
-  const svg = await convertToSVG(scene, { padding: 32 });
-  await writeFile(resolve(out, `examples/${slug}.dsl`), source);
-  await writeFile(resolve(out, `examples/${slug}.excalidraw`), sceneJSON);
-  await writeFile(resolve(out, `examples/${slug}.png`), png);
-  await writeFile(resolve(out, `examples/${slug}.svg`), svg);
-  return { slug, source, title, description, sourcePath };
+  // Transparent display copies let the page's paper show through in light and dark mode.
+  const light = await convertToSVG(scene, { padding: 24, exportBackground: false });
+  const files = {
+    [`${slug}.dsl`]: source,
+    [`${slug}.excalidraw`]: sceneJSON,
+    [`${slug}.png`]: await convertToPNG(scene, { padding: 32, scale: 1.5 }),
+    [`${slug}.svg`]: await convertToSVG(scene, { padding: 32 }),
+    [`${slug}-light.svg`]: light,
+    [`${slug}-dark.svg`]: await convertToSVG(scene, {
+      padding: 24,
+      exportBackground: false,
+      dark: true,
+    }),
+  };
+  for (const [name, content] of Object.entries(files)) {
+    await writeFile(resolve(out, 'examples', name), content);
+  }
+  const [width, height] = light
+    .match(/^<svg[^>]* viewBox="0 0 ([\d.]+) ([\d.]+)"/)
+    .slice(1)
+    .map((size) => Math.round(Number(size) * DIAGRAM_SCALE));
+  return { slug, source, title, description, sourcePath, width, height };
 }
 function downloads(example) {
-  return `<div class="downloads"><a href="/examples/${example.slug}.excalidraw" download>Editable file</a><a href="/examples/${example.slug}.png" download>PNG</a><a href="/examples/${example.slug}.svg" download>SVG</a><a href="/examples/${example.slug}.dsl" download>DSL source</a></div>`;
+  return `<p class="downloads"><span>Download</span><a href="/examples/${example.slug}.excalidraw" download>Editable .excalidraw</a><a href="/examples/${example.slug}.png" download>PNG</a><a href="/examples/${example.slug}.svg" download>SVG</a><a href="/examples/${example.slug}.dsl" download>DSL source</a></p>`;
+}
+const isWide = (example) => example.width > example.height * 1.6;
+function diagram(example, loading = 'lazy') {
+  const picture = `<picture><source srcset="/examples/${example.slug}-dark.svg" media="(prefers-color-scheme: dark)"><img src="/examples/${example.slug}-light.svg" width="${example.width}" height="${example.height}" alt="${escape(example.description)}" loading="${loading}" decoding="async"></picture>`;
+  // Wide diagrams scroll sideways on phones instead of shrinking their labels below legibility.
+  return isWide(example)
+    ? `<div class="sheet sheet-wide" tabindex="0" role="group" aria-label="${escape(example.title)}, scrolls sideways on small screens">${picture}</div>`
+    : `<div class="sheet">${picture}</div>`;
 }
 const gallery = examples
   .map(
     (example) =>
-      `<article class="source-example" id="${example.slug}"><div class="example-body"><h2>${example.title}</h2><p>${example.description}</p>${downloads(example)}<details><summary>Source and command</summary><p><a href="${repo}/blob/main/${example.sourcePath}">View the original in GitHub</a></p>${code(example.source, `${example.slug}.dsl`)}${code(`excalidraw-cli create ${example.slug}.dsl -o ${example.slug}.excalidraw\nexcalidraw-cli convert ${example.slug}.excalidraw --format png`, 'Terminal')}</details></div></article>`
+      `<article class="source-example${isWide(example) ? ' is-wide' : ''}" id="${example.slug}"><div class="example-text"><h3>${example.title}</h3><p>${example.description}</p>${downloads(example)}<p class="example-origin"><a href="${repo}/blob/main/${example.sourcePath}">View ${example.slug}.dsl on GitHub</a></p></div>${dsl(example.source, `${example.slug}.dsl`)}${diagram(example)}</article>`
   )
   .join('\n');
 
 const featured = [
-  {
-    slug: 'simple',
-    file: 'up.png',
-    title: 'Simple flow',
-    width: 130,
-    height: 360,
-    alt: 'A short three-node flow with Input, Process, and Result',
-    caption: 'A short three-node flow: Input, Process, and Result.',
-  },
   {
     slug: 'ios',
     file: 'ios-app-architecture.png',
@@ -115,16 +160,30 @@ const featured = [
     alt: 'A LeetCode problem-solving flow, from reading the problem through tests, debugging, and submit',
     caption: 'From reading the problem through tests, debugging, and submit.',
   },
+  {
+    slug: 'simple',
+    file: 'up.png',
+    title: 'Simple flow',
+    width: 130,
+    height: 360,
+    alt: 'A short three-node flow with Input, Process, and Result',
+    caption: 'A short three-node flow: Input, Process, and Result.',
+  },
 ]
   .map(
     (example) =>
-      `<figure class="featured-example featured-${example.slug}"><h2>${example.title}</h2><a class="example-image" href="${raw}/assets/${example.file}" aria-label="View full-size ${escape(example.title)}"><img src="${raw}/assets/${example.file}" width="${example.width}" height="${example.height}" alt="${escape(example.alt)}" loading="lazy" decoding="async"></a><figcaption>${example.caption}</figcaption></figure>`
+      `<figure class="featured-example featured-${example.slug}"><a class="sheet sheet-plain" href="/assets/${example.file}" aria-label="View full-size ${escape(example.title)}"><img src="/assets/${example.file}" width="${example.width}" height="${example.height}" alt="${escape(example.alt)}" loading="lazy" decoding="async"></a><figcaption><strong>${example.title}</strong> ${example.caption}</figcaption></figure>`
   )
   .join('\n');
+const recordingCommands = [
+  'excalidraw-cli create architecture.dsl -o out.excalidraw',
+  'excalidraw-cli convert out.excalidraw --format png',
+];
 const tokens = {
   INSTALL: code(
     'npx skills add swiftlysingh/excalidraw-cli',
-    'Agent skill for Claude Code, Cursor, or Codex'
+    'Agent skill for Claude Code, Cursor, or Codex',
+    'primary'
   ),
   ONCE: code(
     'npx --yes @swiftlysingh/excalidraw-cli create --inline "(Start) -> [Process] -> {Decision?}" -o flow.excalidraw',
@@ -147,16 +206,23 @@ const tokens = {
     'Draw the architecture of this repo as an Excalidraw diagram.\nWrite a .excalidraw file I can edit, and export a PNG preview.',
     'Prompt for Claude Code or Cursor'
   ),
-  ARCHITECTURE_SOURCE: code(architectureSource, 'architecture.dsl'),
+  ARCHITECTURE_SOURCE: dsl(architectureSource, 'architecture.dsl'),
+  ARCHITECTURE_DIAGRAM: diagram(architecture),
+  ARCHITECTURE_HERO: diagram(architecture, 'eager'),
+  ARCHITECTURE_LINES: String(architectureSource.trim().split('\n').length),
   ARCHITECTURE_DOWNLOADS: downloads(architecture),
+  RETRY_SOURCE: dsl(retry.source, 'retry-pattern.dsl'),
+  RETRY_DIAGRAM: diagram(retry),
+  RETRY_DOWNLOADS: downloads(retry),
   COMMANDS: code(
     'excalidraw-cli create architecture.dsl -o architecture.excalidraw\nexcalidraw-cli convert architecture.excalidraw --format png',
     'Create, then export'
   ),
-  RECORDING_COMMANDS: code(
-    'excalidraw-cli create architecture.dsl -o out.excalidraw\nexcalidraw-cli convert out.excalidraw --format png',
-    'Commands in the recording'
+  GALLERY_COMMANDS: code(
+    'excalidraw-cli create retry-pattern.dsl -o retry-pattern.excalidraw\nexcalidraw-cli convert retry-pattern.excalidraw --format png',
+    'Create, then export'
   ),
+  RECORDING_COMMANDS: code(recordingCommands.join('\n'), 'Commands in the recording'),
   NPX: code(
     'npx --yes @swiftlysingh/excalidraw-cli create --inline "(Start) -> [Process] -> {Decision?}" -o flow.excalidraw\nnpx --yes @swiftlysingh/excalidraw-cli convert flow.excalidraw --format png',
     'No install'
@@ -165,7 +231,8 @@ const tokens = {
     `excalidraw-cli create --format dot --inline 'digraph { A [label="Start"]; B [label="Process"]; A -> B; }' -o flow.excalidraw`,
     'Graphviz DOT input'
   ),
-  DEMO: `<figure class="demo"><details class="terminal-demo"><summary>Play the recorded terminal session</summary><img data-demo-src="${raw}/docs/demo.gif" width="1200" height="800" alt="This repository's src/ turned into an architecture diagram with excalidraw-cli" loading="lazy"><p><a href="${raw}/docs/demo.gif">Open the recording</a></p></details><figcaption>A recorded terminal session. The CLI turns this repo's <code>src/</code> into an architecture diagram.</figcaption></figure>`,
+  // The 12-second GIF only loads when someone presses Play, and Stop unloads it.
+  DEMO: `<figure class="recording"><div class="terminal"><div class="terminal-bar"><span>Recorded terminal session</span><span>12 seconds</span></div><div class="terminal-screen"><div class="terminal-poster" aria-hidden="true">${recordingCommands.map((line) => `<span>$</span> ${escape(line)}`).join('\n')}</div><img hidden data-demo-src="/assets/demo.gif" width="1200" height="800" alt="This repository's src/ turned into an architecture diagram with excalidraw-cli"><button type="button" class="play" hidden>Play the recording</button></div></div><figcaption>A recorded terminal session, not a live agent run. The CLI turns this repo's <code>src/</code> into an architecture diagram. <a href="/assets/demo.gif">Open the GIF</a></figcaption></figure>`,
   FEATURED: featured,
   GALLERY: gallery,
   GUIDE: guide,
@@ -199,6 +266,8 @@ const pages = [
       'Example diagrams generated with excalidraw-cli: a simple three-node flow, an iOS app architecture, and a LeetCode problem-solving flow.',
   },
 ];
+const navLink = (page, path, label) =>
+  `<a href="${path}"${page.path === path ? ' aria-current="page"' : ''}>${label}</a>`;
 for (const page of pages) {
   let body = await readFile(resolve(site, 'content', page.file), 'utf8');
   body = body.replace(/\{\{([A-Z_]+)\}\}/g, (_, key) => {
@@ -226,10 +295,10 @@ for (const page of pages) {
     ],
   };
   const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(page.title)}</title><meta name="description" content="${escape(page.description)}"><link rel="canonical" href="${origin}${page.path}"><meta property="og:type" content="${page.path === guide ? 'article' : 'website'}"><meta property="og:title" content="${escape(page.title)}"><meta property="og:description" content="${escape(page.description)}"><meta property="og:url" content="${origin}${page.path}"><meta property="og:site_name" content="excalidraw-cli by Promptside Studio"><meta property="og:image" content="${origin}/assets/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Draw Excalidraw diagrams from Claude Code or Cursor"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css"><script type="application/ld+json">${JSON.stringify(jsonLD)}</script><script src="/site.js" defer></script><script src="/analytics.js" defer></script></head>
-<body><a class="skip" href="#main">Skip to content</a><header class="header"><a class="brand" href="/" aria-label="excalidraw-cli home">${brandIcon}excalidraw-cli</a><nav aria-label="Main navigation"><a href="/" ${page.path === '/' ? 'aria-current="page"' : ''}>Home</a><a href="${guide}" ${page.path === guide ? 'aria-current="page"' : ''}>Guide</a><a href="/examples/" ${page.path === '/examples/' ? 'aria-current="page"' : ''}>Examples</a><a href="${tokens.GITHUB}">GitHub</a></nav></header>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(page.title)}</title><meta name="description" content="${escape(page.description)}"><link rel="canonical" href="${origin}${page.path}"><meta property="og:type" content="${page.path === guide ? 'article' : 'website'}"><meta property="og:title" content="${escape(page.title)}"><meta property="og:description" content="${escape(page.description)}"><meta property="og:url" content="${origin}${page.path}"><meta property="og:site_name" content="excalidraw-cli by Promptside Studio"><meta property="og:image" content="${origin}/assets/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Draw Excalidraw diagrams from Claude Code or Cursor"><meta name="twitter:card" content="summary_large_image"><meta name="color-scheme" content="light dark"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/recursive.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/styles.css"><script type="application/ld+json">${JSON.stringify(jsonLD)}</script><script src="/site.js" defer></script><script src="/analytics.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header wrap"><a class="brand" href="/" aria-label="excalidraw-cli home">${brandIcon}<span>excalidraw-cli</span></a><nav aria-label="Main navigation">${navLink(page, guide, 'Guide')}${navLink(page, '/examples/', 'Examples')}<a href="${tokens.GITHUB}">GitHub</a></nav></header>
 <main id="main">${body}</main>
-<footer class="footer"><div><a class="brand" href="/">excalidraw-cli</a><p>Made by <a href="https://promptside.studio/?utm_source=excalidraw-cli-site&utm_medium=referral&utm_campaign=launch-dec-2026">Pushpinder at Promptside Studio</a>.</p></div><div><a href="${tokens.GITHUB}">Source on GitHub</a><a href="${tokens.NPM}">Package on npm</a><a href="${repo}/blob/main/LICENSE">MIT license</a></div><p class="independent">Independent project. Not affiliated with Excalidraw.</p></footer></body></html>`;
+<footer class="site-footer wrap"><p>Made by <a href="https://promptside.studio/?utm_source=excalidraw-cli-site&utm_medium=referral&utm_campaign=launch-dec-2026">Pushpinder at Promptside Studio</a>. Independent project, not affiliated with Excalidraw.</p><nav aria-label="Project links"><a href="${tokens.GITHUB}">Source on GitHub</a><a href="${tokens.NPM}">Package on npm</a><a href="${repo}/blob/main/LICENSE">MIT license</a></nav></footer></body></html>`;
   const dir = resolve(out, `.${page.path}`);
   await mkdir(dir, { recursive: true });
   await writeFile(resolve(dir, 'index.html'), html);
@@ -243,8 +312,11 @@ await writeFile(
   resolve(out, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map((page) => `<url><loc>${origin}${page.path}</loc></url>`).join('')}</urlset>\n`
 );
-const diagram = await readFile(resolve(root, 'assets/ios-app-architecture.png'));
-const og = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630"><rect width="1200" height="630" fill="#f5f5fa"/><g font-family="Trebuchet MS, sans-serif" fill="#232331"><text x="60" y="90" font-size="28" font-weight="bold">excalidraw-cli</text><text x="60" y="190" font-size="54" font-weight="bold">Draw Excalidraw diagrams</text><text x="60" y="260" font-size="54" font-weight="bold">from Claude Code or Cursor</text><text x="60" y="320" font-size="26" fill="#545067">Editable files from DSL, JSON, or Graphviz DOT</text></g><rect x="40" y="370" width="1120" height="210" rx="14" fill="white"/><image x="60" y="390" width="1080" height="170" xlink:href="data:image/png;base64,${diagram.toString('base64')}"/><text x="60" y="610" font-family="sans-serif" font-size="18" fill="#545067">An independent package by Promptside Studio</text></svg>`;
+const ogDiagram = await convertToPNG(
+  JSON.parse(await readFile(resolve(out, 'examples/architecture.excalidraw'), 'utf8')),
+  { padding: 16, scale: 1 }
+);
+const og = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630"><rect width="1200" height="630" fill="#191a2c"/><g font-family="Helvetica Neue, Helvetica, Arial, DejaVu Sans, sans-serif" font-weight="bold"><rect x="64" y="58" width="34" height="34" rx="8" fill="#ffe266"/><text x="112" y="85" font-size="28" fill="#e8ecf6">excalidraw-cli</text><text x="64" y="168" font-size="52" fill="#ffffff">Draw Excalidraw diagrams</text><text x="64" y="230" font-size="52" fill="#ffffff">from Claude Code or Cursor</text></g><rect x="40" y="270" width="1120" height="320" rx="10" fill="#ffffff"/><image x="70" y="280" width="1060" height="300" preserveAspectRatio="xMidYMid meet" xlink:href="data:image/png;base64,${ogDiagram.toString('base64')}"/></svg>`;
 await writeFile(resolve(out, 'assets/og.png'), new Resvg(og).render().asPng());
 console.log(
   `Built ${pages.length} pages and ${examples.length + 1} generated examples in site/dist`
