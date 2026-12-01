@@ -1,6 +1,20 @@
 # Changelog
 
-## 1.5.1 - Unreleased
+## 1.6.0 - Unreleased
+
+### Changed
+
+- Point the npm homepage and README at the new docs site, excalidraw-cli.promptside.studio.
+
+### Fixed
+
+- Expand DOT `{A B}` node groups in edges instead of dropping those edges and nodes.
+- Apply DOT `node [...]`, `edge [...]`, and `graph [...]` defaults, scoped to the subgraph that declares them.
+- Decode `\n`, `\l`, `\r`, `\\`, and `\N` in DOT labels. A final line break adds no empty line.
+- Keep DOT nodes visible when they have a white outline and no fill, since flattened clusters lose their background.
+- Honor DOT `nodesep` and `ranksep`, which were documented but ignored.
+
+## 1.5.1 - 2026-11-23
 
 ### Changed
 
