@@ -85,15 +85,8 @@ img {
   min-height: 60px;
 }
 .brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   color: var(--text);
   font-weight: 600;
-}
-.brand svg {
-  width: 22px;
-  height: 22px;
 }
 .site-header nav {
   display: flex;

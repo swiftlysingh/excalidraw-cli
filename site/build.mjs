@@ -182,10 +182,6 @@ const tokens = {
   GITHUB: campaign(repo),
   NPM: campaign('https://www.npmjs.com/package/@swiftlysingh/excalidraw-cli'),
 };
-const brandIcon = (await readFile(resolve(site, 'favicon.svg'), 'utf8')).replace(
-  '<svg',
-  '<svg aria-hidden="true" focusable="false"'
-);
 const pages = [
   {
     path: '/',
@@ -239,7 +235,7 @@ for (const page of pages) {
   };
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(page.title)}</title><meta name="description" content="${escape(page.description)}"><link rel="canonical" href="${origin}${page.path}"><meta property="og:type" content="${page.path === guide ? 'article' : 'website'}"><meta property="og:title" content="${escape(page.title)}"><meta property="og:description" content="${escape(page.description)}"><meta property="og:url" content="${origin}${page.path}"><meta property="og:site_name" content="excalidraw-cli by Promptside Studio"><meta property="og:image" content="${origin}/assets/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Draw Excalidraw diagrams from Claude Code or Cursor"><meta name="twitter:card" content="summary_large_image"><meta name="color-scheme" content="light dark"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css"><script type="application/ld+json">${JSON.stringify(jsonLD)}</script><script src="/site.js" defer></script><script src="/analytics.js" defer></script></head>
-<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><div class="wrap"><a class="brand" href="/" aria-label="excalidraw-cli home">${brandIcon}<span>excalidraw-cli</span></a><nav aria-label="Main navigation">${navLink(page, '/', 'Docs')}${navLink(page, guide, 'Guide')}${navLink(page, '/examples/', 'Examples')}<a href="${tokens.GITHUB}">GitHub</a></nav></div></header>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><div class="wrap"><a class="brand" href="/">excalidraw-cli</a><nav aria-label="Main navigation">${navLink(page, '/', 'Docs')}${navLink(page, guide, 'Guide')}${navLink(page, '/examples/', 'Examples')}<a href="${tokens.GITHUB}">GitHub</a></nav></div></header>
 <main id="main" class="wrap">${body}</main>
 <footer class="site-footer"><div class="wrap"><p>Made by <a href="https://promptside.studio/?utm_source=excalidraw-cli-site&utm_medium=referral&utm_campaign=launch-dec-2026">Pushpinder at Promptside Studio</a>. Independent project, not affiliated with Excalidraw.</p><nav aria-label="Project links"><a href="${tokens.GITHUB}">Source on GitHub</a><a href="${tokens.NPM}">Package on npm</a><a href="${repo}/blob/main/LICENSE">MIT license</a></nav></div></footer></body></html>`;
   const dir = resolve(out, `.${page.path}`);
