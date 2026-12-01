@@ -175,20 +175,20 @@ export async function convertToPNG(
  */
 export function normalizeSvgForRasterization(svgString: string): string {
   const dom = new JSDOM(svgString, { contentType: 'image/svg+xml' });
-  const doc = dom.window.document as any;
-  const root = doc.documentElement as any;
+  const doc = dom.window.document;
+  const root = doc.documentElement;
 
   if (!root || root.nodeName.toLowerCase() !== 'svg') {
     dom.window.close();
     return svgString;
   }
 
-  const imageSymbols = new Map<string, any>();
+  const imageSymbols = new Map<string, Element>();
 
-  for (const symbol of Array.from(doc.querySelectorAll('symbol[id]')) as any[]) {
+  for (const symbol of Array.from(doc.querySelectorAll('symbol[id]'))) {
     const id = symbol.getAttribute('id');
     const image = Array.from(symbol.children).find(
-      (child: any) => child.tagName.toLowerCase() === 'image'
+      (child) => child.tagName.toLowerCase() === 'image'
     );
     if (id && image) {
       imageSymbols.set(id, image);
@@ -216,7 +216,7 @@ export function normalizeSvgForRasterization(svgString: string): string {
     'preserveAspectRatio',
   ];
 
-  for (const useEl of Array.from(doc.querySelectorAll('use')) as any[]) {
+  for (const useEl of Array.from(doc.querySelectorAll('use'))) {
     const href = useEl.getAttribute('href') || useEl.getAttribute('xlink:href');
     if (!href?.startsWith('#')) {
       continue;
@@ -227,7 +227,7 @@ export function normalizeSvgForRasterization(svgString: string): string {
       continue;
     }
 
-    const replacement = image.cloneNode(true) as any;
+    const replacement = image.cloneNode(true) as Element;
     for (const attr of passthroughAttributes) {
       const value = useEl.getAttribute(attr);
       if (value !== null) {
@@ -240,7 +240,7 @@ export function normalizeSvgForRasterization(svgString: string): string {
   }
 
   for (const symbolId of touchedSymbolIds) {
-    const stillReferenced = (Array.from(doc.querySelectorAll('use')) as any[]).some((useEl) => {
+    const stillReferenced = Array.from(doc.querySelectorAll('use')).some((useEl) => {
       const href = useEl.getAttribute('href') || useEl.getAttribute('xlink:href');
       return href === `#${symbolId}`;
     });
@@ -249,7 +249,7 @@ export function normalizeSvgForRasterization(svgString: string): string {
       continue;
     }
 
-    const symbol = (Array.from(doc.querySelectorAll('symbol[id]')) as any[]).find(
+    const symbol = Array.from(doc.querySelectorAll('symbol[id]')).find(
       (candidate) => candidate.getAttribute('id') === symbolId
     );
     if (
