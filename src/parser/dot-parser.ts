@@ -7,22 +7,24 @@
  * Supported DOT features:
  *   - digraph and graph declarations
  *   - Node declarations with labels and shapes
- *   - Edges: A -> B (directed) and A -- B (undirected)
+ *   - Edges: A -> B (directed), A -- B (undirected), and {A B} node groups
  *   - Edge labels: [label="text"]
  *   - Node shapes: [shape=diamond|ellipse|box|cylinder]
- *   - Graph direction: rankdir=TB|BT|LR|RL
+ *   - Graph attributes: rankdir=TB|BT|LR|RL, nodesep, ranksep (bare or in graph [...])
  *   - Dashed edges: [style=dashed]
  *   - Subgraphs (flattened to regular nodes)
  *   - Color attributes (fillcolor, color)
+ *   - Scoped node/edge defaults and label line-break/backslash escapes
  */
 
 import {
-  fromDot,
-  type RootGraphModel,
-  type NodeModel,
-  type EdgeModel,
-  type SubgraphModel,
-} from 'ts-graphviz';
+  parse,
+  type AttributeASTNode,
+  type CommentASTNode,
+  type GraphASTNode,
+  type LiteralASTNode,
+  type SubgraphASTNode,
+} from 'ts-graphviz/ast';
 import { nanoid } from 'nanoid';
 import type {
   FlowchartGraph,
@@ -36,10 +38,46 @@ import type {
 } from '../types/dsl.js';
 import { DEFAULT_LAYOUT_OPTIONS } from '../types/dsl.js';
 
-/**
- * Map of DOT node IDs to their explicit NodeModel (if declared explicitly)
- */
-type ExplicitNodeMap = Map<string, NodeModel>;
+type DotAttributes = Map<string, LiteralASTNode>;
+// Like Graphviz, a subgraph stores only its own defaults and reads through to
+// its parent's current ones. Subgraph names are scoped to their parent.
+type DotScope = {
+  node: DotAttributes;
+  edge: DotAttributes;
+  parent?: DotScope;
+  subgraphs: Map<string, DotScope>;
+};
+
+function inheritedDefaults(scope: DotScope | undefined, kind: 'node' | 'edge'): DotAttributes {
+  return scope ? new Map([...inheritedDefaults(scope.parent, kind), ...scope[kind]]) : new Map();
+}
+
+function applyAttributes(
+  attributes: DotAttributes,
+  statements: readonly (AttributeASTNode | CommentASTNode)[]
+): void {
+  for (const statement of statements) {
+    if (statement.type !== 'Attribute') continue;
+    attributes.set(statement.key.value, statement.value);
+  }
+}
+
+function getAttribute(attributes: DotAttributes, key: string, nodeId?: string): string | undefined {
+  const literal = attributes.get(key);
+  if (!literal) return undefined;
+  if (literal.quoted === 'html') return `<${literal.value}>`;
+  if (key !== 'label') return literal.value;
+  // Decode once, after defaults are assigned, so escaped backslashes stay literal.
+  // \n, \l, and \r end a line, so a final one adds no empty line.
+  return literal.value.replace(
+    /\\([nlr\\N])/g,
+    (match, escape: string, offset: number, value: string) => {
+      if (escape === 'N') return nodeId ?? match;
+      if (escape === '\\') return '\\';
+      return offset + match.length === value.length ? '' : '\n';
+    }
+  );
+}
 
 /**
  * Map DOT shape names to our NodeType
@@ -96,24 +134,29 @@ function hasStyleValue(styleAttr: string, value: string): boolean {
 /**
  * Extract node style from DOT attributes
  */
-function extractNodeStyle(node: NodeModel): NodeStyle | undefined {
+function extractNodeStyle(attributes: DotAttributes): NodeStyle | undefined {
   const style: NodeStyle = {};
   let hasStyle = false;
 
-  const fillcolor = node.attributes.get('fillcolor');
-  if (fillcolor && typeof fillcolor === 'string') {
+  const styleAttr = getAttribute(attributes, 'style');
+  const color = getAttribute(attributes, 'color');
+  // Graphviz fills style=filled nodes with fillcolor, then color, then lightgrey.
+  const fillcolor =
+    getAttribute(attributes, 'fillcolor') ??
+    (styleAttr && hasStyleValue(styleAttr, 'filled') ? (color ?? 'lightgrey') : undefined);
+  if (fillcolor) {
     style.backgroundColor = fillcolor;
     hasStyle = true;
   }
 
-  const color = node.attributes.get('color');
-  if (color && typeof color === 'string') {
+  // Flattening drops cluster backgrounds, so an outline matching the fill
+  // (white on white in the classic cluster example) would hide the node.
+  if (color && color !== fillcolor) {
     style.strokeColor = color;
     hasStyle = true;
   }
 
-  const styleAttr = node.attributes.get('style');
-  if (styleAttr && typeof styleAttr === 'string') {
+  if (styleAttr) {
     if (hasStyleValue(styleAttr, 'dashed')) {
       style.strokeStyle = 'dashed';
       hasStyle = true;
@@ -129,18 +172,18 @@ function extractNodeStyle(node: NodeModel): NodeStyle | undefined {
 /**
  * Extract edge style from DOT attributes
  */
-function extractEdgeStyle(edge: EdgeModel): EdgeStyle | undefined {
+function extractEdgeStyle(attributes: DotAttributes): EdgeStyle | undefined {
   const style: EdgeStyle = {};
   let hasStyle = false;
 
-  const color = edge.attributes.get('color');
-  if (color && typeof color === 'string') {
+  const color = getAttribute(attributes, 'color');
+  if (color) {
     style.strokeColor = color;
     hasStyle = true;
   }
 
-  const styleAttr = edge.attributes.get('style');
-  if (styleAttr && typeof styleAttr === 'string') {
+  const styleAttr = getAttribute(attributes, 'style');
+  if (styleAttr) {
     if (hasStyleValue(styleAttr, 'dashed')) {
       style.strokeStyle = 'dashed';
       hasStyle = true;
@@ -154,193 +197,106 @@ function extractEdgeStyle(edge: EdgeModel): EdgeStyle | undefined {
 }
 
 /**
- * Get the node ID from an edge target (handles NodeModel and ForwardRefNode/plain objects)
- */
-function getNodeIdFromTarget(target: unknown): string | null {
-  if (!target) return null;
-
-  // Handle NodeModel or ForwardRefNode (both have id property)
-  if (
-    typeof target === 'object' &&
-    'id' in target &&
-    typeof (target as { id: unknown }).id === 'string'
-  ) {
-    return (target as { id: string }).id;
-  }
-
-  return null;
-}
-
-/**
- * Recursively collect all explicit nodes from a graph and its subgraphs
- */
-function collectExplicitNodes(
-  graph: RootGraphModel | SubgraphModel,
-  explicitNodes: ExplicitNodeMap
-): void {
-  // Process explicit nodes in this graph
-  for (const node of graph.nodes) {
-    if (!explicitNodes.has(node.id)) {
-      explicitNodes.set(node.id, node);
-    }
-  }
-
-  // Recursively process subgraphs
-  for (const subgraph of graph.subgraphs) {
-    collectExplicitNodes(subgraph, explicitNodes);
-  }
-}
-
-/**
- * Recursively collect all node IDs referenced in edges
- */
-function collectNodeIdsFromEdges(
-  graph: RootGraphModel | SubgraphModel,
-  nodeIds: Set<string>
-): void {
-  for (const edge of graph.edges) {
-    const targets = edge.targets;
-    if (!targets) continue;
-
-    for (const target of targets) {
-      const id = getNodeIdFromTarget(target);
-      if (id) {
-        nodeIds.add(id);
-      }
-    }
-  }
-
-  // Recursively process subgraphs
-  for (const subgraph of graph.subgraphs) {
-    collectNodeIdsFromEdges(subgraph, nodeIds);
-  }
-}
-
-/**
- * Recursively collect all edges from a graph and its subgraphs
- */
-function collectEdges(
-  graph: RootGraphModel | SubgraphModel,
-  nodeMap: Map<string, GraphNode>,
-  edges: GraphEdge[],
-  directed: boolean
-): void {
-  // Process edges in this graph
-  for (const edge of graph.edges) {
-    const targets = edge.targets;
-    if (!targets || targets.length < 2) continue;
-
-    // Process edge chain (A -> B -> C becomes A->B and B->C)
-    for (let i = 0; i < targets.length - 1; i++) {
-      const sourceId = getNodeIdFromTarget(targets[i]);
-      const targetId = getNodeIdFromTarget(targets[i + 1]);
-
-      if (!sourceId || !targetId) continue;
-
-      const sourceNode = nodeMap.get(sourceId);
-      const targetNode = nodeMap.get(targetId);
-
-      if (!sourceNode || !targetNode) continue;
-
-      const label = edge.attributes.get('label');
-      const edgeStyle = extractEdgeStyle(edge);
-
-      edges.push({
-        id: nanoid(10),
-        source: sourceNode.id,
-        target: targetNode.id,
-        label: typeof label === 'string' ? label : undefined,
-        style: directed ? edgeStyle : { ...edgeStyle, endArrowhead: null },
-      });
-    }
-  }
-
-  // Recursively process subgraphs
-  for (const subgraph of graph.subgraphs) {
-    collectEdges(subgraph, nodeMap, edges, directed);
-  }
-}
-
-/**
  * Parse DOT string into a FlowchartGraph
  */
 export function parseDOT(input: string): FlowchartGraph {
-  let rootGraph: RootGraphModel;
+  let rootGraph: GraphASTNode;
 
   try {
-    rootGraph = fromDot(input);
+    const graph = parse(input).children.find((statement) => statement.type === 'Graph');
+    if (!graph) throw new Error('Expected a graph');
+    rootGraph = graph;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`Invalid DOT syntax: ${message}`);
   }
 
-  const options: LayoutOptions = { ...DEFAULT_LAYOUT_OPTIONS };
+  const nodes = new Map<string, { id: string; attributes: DotAttributes }>();
+  const edges: GraphEdge[] = [];
+  const graphAttributes: DotAttributes = new Map();
 
-  // Extract graph-level attributes using get() on the root graph
-  const rankdir = rootGraph.get('rankdir');
-  const direction = mapRankDir(typeof rankdir === 'string' ? rankdir : undefined);
-  if (direction) {
-    options.direction = direction;
+  function getNode(id: string, scope: DotScope) {
+    let node = nodes.get(id);
+    if (!node) {
+      // Defaults apply at first creation, including nodes first seen in an edge.
+      node = { id: nanoid(10), attributes: inheritedDefaults(scope, 'node') };
+      nodes.set(id, node);
+    }
+    return node;
   }
 
-  const nodesep = rootGraph.get('nodesep');
-  if (typeof nodesep === 'number') {
-    // nodesep is in inches, convert to approximate pixels (72 dpi)
-    options.nodeSpacing = Math.round(nodesep * 72);
-  }
-
-  const ranksep = rootGraph.get('ranksep');
-  if (typeof ranksep === 'number') {
-    // ranksep is in inches, convert to approximate pixels (72 dpi)
-    options.rankSpacing = Math.round(ranksep * 72);
-  }
-
-  // Step 1: Collect all explicit nodes (declared with attributes)
-  const explicitNodes: ExplicitNodeMap = new Map();
-  collectExplicitNodes(rootGraph, explicitNodes);
-
-  // Step 2: Collect all node IDs referenced in edges (including implicit nodes)
-  const allNodeIds = new Set<string>();
-  collectNodeIdsFromEdges(rootGraph, allNodeIds);
-
-  // Also add explicit node IDs
-  for (const nodeId of explicitNodes.keys()) {
-    allNodeIds.add(nodeId);
-  }
-
-  // Step 3: Build the node map (merging explicit attributes with implicit nodes)
-  const nodeMap = new Map<string, GraphNode>();
-  for (const nodeId of allNodeIds) {
-    const explicitNode = explicitNodes.get(nodeId);
-
-    if (explicitNode) {
-      // Node was explicitly declared - use its attributes
-      const label = explicitNode.attributes.get('label');
-      const shape = explicitNode.attributes.get('shape');
-      const nodeStyle = extractNodeStyle(explicitNode);
-
-      nodeMap.set(nodeId, {
-        id: nanoid(10),
-        type: mapDotShape(typeof shape === 'string' ? shape : undefined),
-        label: typeof label === 'string' ? label : nodeId,
-        style: nodeStyle,
-      });
-    } else {
-      // Implicit node (only referenced in edges) - use defaults
-      nodeMap.set(nodeId, {
-        id: nanoid(10),
-        type: 'rectangle',
-        label: nodeId,
-      });
+  // The model returned by fromDot discards default statement order.
+  function visit(graph: GraphASTNode | SubgraphASTNode, scope: DotScope): void {
+    for (const statement of graph.children) {
+      switch (statement.type) {
+        case 'Attribute':
+          if (graph === rootGraph) applyAttributes(graphAttributes, [statement]);
+          break;
+        case 'AttributeList':
+          if (statement.kind === 'Node') applyAttributes(scope.node, statement.children);
+          else if (statement.kind === 'Edge') applyAttributes(scope.edge, statement.children);
+          else if (graph === rootGraph) applyAttributes(graphAttributes, statement.children);
+          break;
+        case 'Node':
+          applyAttributes(getNode(statement.id.value, scope).attributes, statement.children);
+          break;
+        case 'Edge': {
+          const targets = statement.targets.map((target) => {
+            const refs = target.type === 'NodeRefGroup' ? target.children : [target];
+            return [...new Set(refs.map((ref) => getNode(ref.id.value, scope)))];
+          });
+          const attributes = inheritedDefaults(scope, 'edge');
+          applyAttributes(attributes, statement.children);
+          const style = extractEdgeStyle(attributes);
+          for (let i = 0; i < targets.length - 1; i++) {
+            for (const source of targets[i]) {
+              for (const target of targets[i + 1]) {
+                edges.push({
+                  id: nanoid(10),
+                  source: source.id,
+                  target: target.id,
+                  label: getAttribute(attributes, 'label'),
+                  style: rootGraph.directed ? style : { ...style, endArrowhead: null },
+                });
+              }
+            }
+          }
+          break;
+        }
+        case 'Subgraph': {
+          const name = statement.id?.value;
+          let child = name === undefined ? undefined : scope.subgraphs.get(name);
+          if (!child) {
+            child = { node: new Map(), edge: new Map(), parent: scope, subgraphs: new Map() };
+            if (name !== undefined) scope.subgraphs.set(name, child);
+          }
+          visit(statement, child);
+          break;
+        }
+      }
     }
   }
 
-  // Step 4: Collect all edges
-  const edges: GraphEdge[] = [];
-  collectEdges(rootGraph, nodeMap, edges, rootGraph.directed);
+  visit(rootGraph, { node: new Map(), edge: new Map(), subgraphs: new Map() });
+  const options: LayoutOptions = { ...DEFAULT_LAYOUT_OPTIONS };
+  const direction = mapRankDir(getAttribute(graphAttributes, 'rankdir'));
+  if (direction) options.direction = direction;
+  // DOT spacing is in inches; layout spacing is in pixels at 72 dpi.
+  const nodeSpacing = parseFloat(getAttribute(graphAttributes, 'nodesep') ?? '') * 72;
+  if (nodeSpacing > 0) options.nodeSpacing = Math.round(nodeSpacing);
+  const rankSpacing = parseFloat(getAttribute(graphAttributes, 'ranksep') ?? '') * 72;
+  if (rankSpacing > 0) options.rankSpacing = Math.round(rankSpacing);
 
   return {
-    nodes: Array.from(nodeMap.values()),
+    nodes: Array.from(
+      nodes,
+      ([nodeId, { id, attributes }]): GraphNode => ({
+        id,
+        type: mapDotShape(getAttribute(attributes, 'shape')),
+        label: getAttribute(attributes, 'label', nodeId) ?? nodeId,
+        style: extractNodeStyle(attributes),
+      })
+    ),
     edges,
     options,
   };
