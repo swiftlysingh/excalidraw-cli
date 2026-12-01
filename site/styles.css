@@ -36,7 +36,8 @@ a {
   color: var(--link);
   text-underline-offset: 2px;
 }
-a:not(:hover) {
+/* :where() keeps this reset at zero specificity so inline-link underlines below win. */
+a:where(:not(:hover)) {
   text-decoration: none;
 }
 p a,
