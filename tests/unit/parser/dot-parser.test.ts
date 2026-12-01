@@ -296,6 +296,23 @@ describe('DOT Parser', () => {
       const result = parseDOT('digraph { A -> B; }');
       expect(result.options.direction).toBe('TB');
     });
+
+    it('reads root graph [...] attributes and ignores subgraph ones', () => {
+      const result = parseDOT('digraph { graph [rankdir=LR]; subgraph s { graph [rankdir=BT]; A } }');
+      expect(result.options.direction).toBe('LR');
+    });
+
+    it('converts nodesep and ranksep from inches to pixels', () => {
+      const result = parseDOT('digraph { nodesep=0.5; graph [ranksep="1.5 equally"]; A -> B; }');
+      expect(result.options.nodeSpacing).toBe(36);
+      expect(result.options.rankSpacing).toBe(108);
+    });
+
+    it('keeps default spacing for missing or invalid nodesep and ranksep', () => {
+      const result = parseDOT('digraph { nodesep=wide; A -> B; }');
+      expect(result.options.nodeSpacing).toBe(50);
+      expect(result.options.rankSpacing).toBe(80);
+    });
   });
 
   describe('node styles', () => {

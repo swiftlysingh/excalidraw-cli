@@ -10,7 +10,7 @@
  *   - Edges: A -> B (directed), A -- B (undirected), and {A B} node groups
  *   - Edge labels: [label="text"]
  *   - Node shapes: [shape=diamond|ellipse|box|cylinder]
- *   - Graph direction: rankdir=TB|BT|LR|RL
+ *   - Graph attributes: rankdir=TB|BT|LR|RL, nodesep, ranksep (bare or in graph [...])
  *   - Dashed edges: [style=dashed]
  *   - Subgraphs (flattened to regular nodes)
  *   - Color attributes (fillcolor, color)
@@ -215,6 +215,7 @@ export function parseDOT(input: string): FlowchartGraph {
         case 'AttributeList':
           if (statement.kind === 'Node') applyAttributes(scope.node, statement.children);
           else if (statement.kind === 'Edge') applyAttributes(scope.edge, statement.children);
+          else if (graph === rootGraph) applyAttributes(graphAttributes, statement.children);
           break;
         case 'Node':
           applyAttributes(getNode(statement.id.value, scope.node).attributes, statement.children);
@@ -259,6 +260,11 @@ export function parseDOT(input: string): FlowchartGraph {
   const options: LayoutOptions = { ...DEFAULT_LAYOUT_OPTIONS };
   const direction = mapRankDir(getAttribute(graphAttributes, 'rankdir'));
   if (direction) options.direction = direction;
+  // DOT spacing is in inches; layout spacing is in pixels at 72 dpi.
+  const nodeSpacing = parseFloat(getAttribute(graphAttributes, 'nodesep') ?? '') * 72;
+  if (nodeSpacing > 0) options.nodeSpacing = Math.round(nodeSpacing);
+  const rankSpacing = parseFloat(getAttribute(graphAttributes, 'ranksep') ?? '') * 72;
+  if (rankSpacing > 0) options.rankSpacing = Math.round(rankSpacing);
 
   return {
     nodes: Array.from(
