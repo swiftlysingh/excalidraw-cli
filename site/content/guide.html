@@ -1,0 +1,201 @@
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">excalidraw-cli</a> / Guide</nav>
+<h1>Make Claude Code or Cursor draw architecture diagrams with excalidraw-cli</h1>
+<p class="lead">
+  You can ask Claude Code or Cursor to look at a repo and leave you an Excalidraw diagram you can
+  still edit. This is the walkthrough. The <a href="/">product page</a> has the short version.
+</p>
+<p>
+  The package is <a href="{{NPM}}"><code>@swiftlysingh/excalidraw-cli</code></a
+  >. It is not the official Excalidraw CLI.
+</p>
+<nav class="toc" aria-label="On this page">
+  <strong>On this page</strong>
+  <ol>
+    <li><a href="#which-tool">What you get</a></li>
+    <li><a href="#install">Install the skill</a></li>
+    <li><a href="#prompt">The prompt</a></li>
+    <li><a href="#commands">The commands</a></li>
+    <li><a href="#example">A worked example</a></li>
+    <li><a href="#edit">Edit the result</a></li>
+    <li><a href="#troubleshooting">Troubleshooting</a></li>
+  </ol>
+</nav>
+<h2 id="which-tool">What you get, and how this differs from the official tools</h2>
+<p>
+  You get an editable <code>.excalidraw</code> file in the repo, and an optional PNG or SVG if you
+  export one. Open the <code>.excalidraw</code> file at
+  <a href="https://excalidraw.com">excalidraw.com</a> or in Obsidian's Excalidraw plugin, then move
+  boxes around.
+</p>
+<p>The official tools do a different job.</p>
+<ul>
+  <li>
+    <a href="https://plus.excalidraw.com/docs/cli"><code>@excalidraw/cli</code></a
+    >, the <code>excalidraw</code> command, renders an existing drawing to PNG or SVG, and can turn
+    Mermaid into an Excalidraw scene. It needs Node.js 22 or newer. Workspace commands need an
+    Excalidraw+ login.
+  </li>
+  <li>
+    The official
+    <a href="https://plus.excalidraw.com/docs/mcp/getting-started">Excalidraw MCP</a>
+    connects Claude, Cursor, or another MCP client to an Excalidraw+ workspace, so the agent can
+    work with scenes and collections there. It needs a workspace, plus OAuth or an API key.
+  </li>
+</ul>
+<p>
+  This package stays on your machine. The agent writes a short DSL, JSON, or Graphviz DOT file, then
+  runs <code>excalidraw-cli create</code> to generate a new <code>.excalidraw</code> file. No
+  Excalidraw+ account. Node.js 20.19 or newer is enough. There is no MCP server in this package
+  today.
+</p>
+<p>
+  If you already have Mermaid, or you want to render a drawing that already exists, use the official
+  CLI. If you want an agent to build a diagram from a repo or a prompt and drop an editable file
+  next to your code, use this skill.
+</p>
+<h2 id="install">Install the skill</h2>
+{{INSTALL}}
+<p>
+  That works in Claude Code, Cursor, and Codex. You can also copy
+  <code>skills/excalidraw-cli</code> from the <a href="{{GITHUB}}">repo</a> into
+  <code>~/.claude/skills</code>, <code>~/.cursor/skills</code>, or <code>~/.codex/skills</code>.
+</p>
+<h3>Gemini CLI</h3>
+{{GEMINI}}
+<h3>Claude Code plugin, from the prompt</h3>
+{{PLUGIN}}
+<p>
+  The same marketplace add works from a shell as
+  <code>claude plugin marketplace add swiftlysingh/excalidraw-cli</code>.
+</p>
+<p>
+  The skill expects Node.js 20.19 or newer, and the CLI itself. If you have not installed the CLI,
+  the agent can run it with <code>npx --yes @swiftlysingh/excalidraw-cli</code>. Homebrew is
+  <code>brew install swiftlysingh/tap/excalidraw-cli</code>.
+</p>
+<p>The <a href="/">docs home</a> has the short install paths if you just want to start.</p>
+<h2 id="prompt">The prompt</h2>
+<p>Once the skill is installed, a prompt like this is enough.</p>
+{{PROMPT}}
+<p>
+  You can point it at a service or a folder instead of the whole repo. "Draw the request path
+  through the API as an Excalidraw diagram" also works. The skill tells the agent to pull nodes and
+  edges out of the request, prefer a small DSL file, run <code>create</code>, then
+  <code>convert</code> if you asked for a preview.
+</p>
+<h2 id="commands">The commands</h2>
+<p>
+  <code>create</code> only writes Excalidraw JSON. It rejects <code>-o file.png</code>. Export the
+  image in a second step.
+</p>
+{{COMMANDS}}
+<h3>No install</h3>
+{{NPX}}
+<h3>Graphviz DOT</h3>
+<p>DOT works too, if you already have Graphviz input.</p>
+{{DOT}}
+<h2 id="example">A worked example</h2>
+<p>
+  The clip below is a recorded terminal session, not a live agent run. I walked the CLI through this
+  repo's own <code>src/</code> tree, wrote a short left-to-right DSL, ran <code>create</code>, and
+  held the exported PNG.
+</p>
+{{DEMO}}
+<p>The DSL from that recording is:</p>
+{{ARCHITECTURE_SOURCE}}
+<p>The commands in the recording are:</p>
+{{RECORDING_COMMANDS}}
+<p>
+  The result is the architecture diagram at the end of the clip. CLI and API feed the parsers, then
+  ELK layout, then the generator and a <code>.excalidraw</code> file, with PNG and SVG exports.
+</p>
+<p>Here is a fresh CLI rendering of that source, generated when this site was built:</p>
+{{ARCHITECTURE_DIAGRAM}} {{ARCHITECTURE_DOWNLOADS}}
+<p>
+  The <a href="/examples/">examples gallery</a> has a few more diagrams, including this iOS app
+  architecture.
+</p>
+<figure class="diagram">
+  <a href="/assets/ios-app-architecture.png"
+    ><img
+      src="/assets/ios-app-architecture.png"
+      width="1620"
+      height="230"
+      loading="lazy"
+      decoding="async"
+      alt="An iOS app architecture, from a SwiftUI view and ViewModel through Core Data and an API service to a remote database"
+  /></a>
+  <figcaption>
+    A SwiftUI view and ViewModel talking to Core Data and an API service, then out to a remote
+    database.
+  </figcaption>
+</figure>
+<p>
+  An agent following the skill would write a DSL like the one in the recording after looking at your
+  code, then run the same two commands. The file you keep is the
+  <code>.excalidraw</code> one.
+</p>
+<h2 id="edit">Edit the result in Excalidraw</h2>
+<p>
+  Open the <code>.excalidraw</code> file at <a href="https://excalidraw.com">excalidraw.com</a> with
+  File &gt; Open. You can also import it into Obsidian's Excalidraw plugin. The layout is already
+  done, so you are adjusting labels, spacing, and style, not building the graph from scratch.
+</p>
+<p>
+  If a label is wrong, it is usually faster to fix the DSL and run <code>create</code> again than to
+  fight a one-off drag in the editor. For a one-time polish pass, the editor is fine.
+</p>
+<p>
+  Regenerating from DSL creates a fresh layout and does not preserve manual canvas changes. Save
+  your edited scene separately if you want to keep both versions.
+</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<details>
+  <summary>The skill does not show up</summary>
+  <p>
+    Confirm <code>npx skills add swiftlysingh/excalidraw-cli</code> finished, or that
+    <code>skills/excalidraw-cli</code> is in <code>~/.claude/skills</code>,
+    <code>~/.cursor/skills</code>, or <code>~/.codex/skills</code>. Restart the agent session so it
+    reloads skills. In Claude Code you can also install the plugin with the
+    <code>/plugin</code> commands above.
+  </p>
+</details>
+<details>
+  <summary><code>create</code> fails, or the command is not found</summary>
+  <p>
+    You need Node.js 20.19 or newer. Node 18 is not supported. If the binary is not on your PATH,
+    use <code>npx --yes @swiftlysingh/excalidraw-cli</code> or install with Homebrew.
+  </p>
+</details>
+<details>
+  <summary>You installed the official CLI by mistake</summary>
+  <p>
+    <code>@excalidraw/cli</code> provides the <code>excalidraw</code> command, with
+    <code>excalidraw render</code> and <code>excalidraw mermaid</code>. This package is
+    <code>@swiftlysingh/excalidraw-cli</code>, and the binary is <code>excalidraw-cli</code>. There
+    is also an unrelated unscoped npm package named <code>excalidraw-cli</code>. Use the scoped
+    name.
+  </p>
+</details>
+<details>
+  <summary><code>create</code> rejected <code>-o diagram.png</code></summary>
+  <p>
+    That is expected. <code>create</code> only writes <code>.excalidraw</code>. Run
+    <code>excalidraw-cli convert diagram.excalidraw --format png</code> after it.
+  </p>
+</details>
+<details>
+  <summary>A labeled arrow was rejected</summary>
+  <p>
+    Edge labels have to be the full form, <code>[A] -&gt; "label" -&gt; [B]</code>. Mixed forms such
+    as <code>[A] --&gt; "x" -&gt; [B]</code> are rejected because they are ambiguous.
+  </p>
+</details>
+<details>
+  <summary>The official MCP is not this skill</summary>
+  <p>
+    This package has no MCP server. If your client is asking for an Excalidraw+ API key or an OAuth
+    sign-in, you are talking to the official MCP, not this skill.
+  </p>
+</details>
+<p>Back to <a href="/">excalidraw-cli</a>, or browse the <a href="/examples/">examples</a>.</p>
