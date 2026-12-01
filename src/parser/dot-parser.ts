@@ -39,7 +39,18 @@ import type {
 import { DEFAULT_LAYOUT_OPTIONS } from '../types/dsl.js';
 
 type DotAttributes = Map<string, LiteralASTNode>;
-type DotScope = { node: DotAttributes; edge: DotAttributes };
+// Like Graphviz, a subgraph stores only its own defaults and reads through to
+// its parent's current ones. Subgraph names are scoped to their parent.
+type DotScope = {
+  node: DotAttributes;
+  edge: DotAttributes;
+  parent?: DotScope;
+  subgraphs: Map<string, DotScope>;
+};
+
+function inheritedDefaults(scope: DotScope | undefined, kind: 'node' | 'edge'): DotAttributes {
+  return scope ? new Map([...inheritedDefaults(scope.parent, kind), ...scope[kind]]) : new Map();
+}
 
 function applyAttributes(
   attributes: DotAttributes,
@@ -57,10 +68,15 @@ function getAttribute(attributes: DotAttributes, key: string, nodeId?: string): 
   if (literal.quoted === 'html') return `<${literal.value}>`;
   if (key !== 'label') return literal.value;
   // Decode once, after defaults are assigned, so escaped backslashes stay literal.
-  return literal.value.replace(/\\([nlr\\N])/g, (match, escape: string) => {
-    if (escape === 'N') return nodeId ?? match;
-    return escape === '\\' ? '\\' : '\n';
-  });
+  // \n, \l, and \r end a line, so a final one adds no empty line.
+  return literal.value.replace(
+    /\\([nlr\\N])/g,
+    (match, escape: string, offset: number, value: string) => {
+      if (escape === 'N') return nodeId ?? match;
+      if (escape === '\\') return '\\';
+      return offset + match.length === value.length ? '' : '\n';
+    }
+  );
 }
 
 /**
@@ -122,19 +138,24 @@ function extractNodeStyle(attributes: DotAttributes): NodeStyle | undefined {
   const style: NodeStyle = {};
   let hasStyle = false;
 
-  const fillcolor = getAttribute(attributes, 'fillcolor');
+  const styleAttr = getAttribute(attributes, 'style');
+  const color = getAttribute(attributes, 'color');
+  // Graphviz fills style=filled nodes with fillcolor, then color, then lightgrey.
+  const fillcolor =
+    getAttribute(attributes, 'fillcolor') ??
+    (styleAttr && hasStyleValue(styleAttr, 'filled') ? (color ?? 'lightgrey') : undefined);
   if (fillcolor) {
     style.backgroundColor = fillcolor;
     hasStyle = true;
   }
 
-  const color = getAttribute(attributes, 'color');
-  if (color) {
+  // Flattening drops cluster backgrounds, so an outline matching the fill
+  // (white on white in the classic cluster example) would hide the node.
+  if (color && color !== fillcolor) {
     style.strokeColor = color;
     hasStyle = true;
   }
 
-  const styleAttr = getAttribute(attributes, 'style');
   if (styleAttr) {
     if (hasStyleValue(styleAttr, 'dashed')) {
       style.strokeStyle = 'dashed';
@@ -193,13 +214,12 @@ export function parseDOT(input: string): FlowchartGraph {
   const nodes = new Map<string, { id: string; attributes: DotAttributes }>();
   const edges: GraphEdge[] = [];
   const graphAttributes: DotAttributes = new Map();
-  const subgraphScopes = new Map<string, DotScope>();
 
-  function getNode(id: string, defaults: DotAttributes) {
+  function getNode(id: string, scope: DotScope) {
     let node = nodes.get(id);
     if (!node) {
       // Defaults apply at first creation, including nodes first seen in an edge.
-      node = { id: nanoid(10), attributes: new Map(defaults) };
+      node = { id: nanoid(10), attributes: inheritedDefaults(scope, 'node') };
       nodes.set(id, node);
     }
     return node;
@@ -218,14 +238,14 @@ export function parseDOT(input: string): FlowchartGraph {
           else if (graph === rootGraph) applyAttributes(graphAttributes, statement.children);
           break;
         case 'Node':
-          applyAttributes(getNode(statement.id.value, scope.node).attributes, statement.children);
+          applyAttributes(getNode(statement.id.value, scope).attributes, statement.children);
           break;
         case 'Edge': {
           const targets = statement.targets.map((target) => {
             const refs = target.type === 'NodeRefGroup' ? target.children : [target];
-            return [...new Set(refs.map((ref) => getNode(ref.id.value, scope.node)))];
+            return [...new Set(refs.map((ref) => getNode(ref.id.value, scope)))];
           });
-          const attributes = new Map(scope.edge);
+          const attributes = inheritedDefaults(scope, 'edge');
           applyAttributes(attributes, statement.children);
           const style = extractEdgeStyle(attributes);
           for (let i = 0; i < targets.length - 1; i++) {
@@ -244,19 +264,20 @@ export function parseDOT(input: string): FlowchartGraph {
           break;
         }
         case 'Subgraph': {
-          let childScope = statement.id ? subgraphScopes.get(statement.id.value) : undefined;
-          if (!childScope) {
-            childScope = { node: new Map(scope.node), edge: new Map(scope.edge) };
-            if (statement.id) subgraphScopes.set(statement.id.value, childScope);
+          const name = statement.id?.value;
+          let child = name === undefined ? undefined : scope.subgraphs.get(name);
+          if (!child) {
+            child = { node: new Map(), edge: new Map(), parent: scope, subgraphs: new Map() };
+            if (name !== undefined) scope.subgraphs.set(name, child);
           }
-          visit(statement, childScope);
+          visit(statement, child);
           break;
         }
       }
     }
   }
 
-  visit(rootGraph, { node: new Map(), edge: new Map() });
+  visit(rootGraph, { node: new Map(), edge: new Map(), subgraphs: new Map() });
   const options: LayoutOptions = { ...DEFAULT_LAYOUT_OPTIONS };
   const direction = mapRankDir(getAttribute(graphAttributes, 'rankdir'));
   if (direction) options.direction = direction;

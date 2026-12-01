@@ -23,7 +23,8 @@ describe('DOT Parser', () => {
 
     it.each([
       [String.raw`one\ntwo`, 'one\ntwo'],
-      [String.raw`one\ltwo\r`, 'one\ntwo\n'],
+      [String.raw`one\ltwo\r`, 'one\ntwo'],
+      [String.raw`one\l\l`, 'one\n'],
       [String.raw`a\\b`, 'a\\b'],
       [String.raw`literal\\n`, 'literal\\n'],
     ])('decodes node and edge labels once: %s', (escaped, expected) => {
@@ -147,6 +148,39 @@ describe('DOT Parser', () => {
         'dotted',
         'dashed',
         undefined,
+      ]);
+    });
+
+    it('reads through to current parent defaults and scopes subgraph names to their parent', () => {
+      const result = parseDOT(`digraph {
+        node [shape=box]; edge [style=dashed];
+        subgraph s { A -> B; }
+        node [shape=ellipse]; edge [style=solid];
+        subgraph s { C -> D; }
+        subgraph a { subgraph x { node [shape=diamond]; } }
+        subgraph b { subgraph x { E; } }
+      }`);
+      expect(result.nodes.map((node) => [node.label, node.type])).toEqual([
+        ['A', 'rectangle'],
+        ['B', 'rectangle'],
+        ['C', 'ellipse'],
+        ['D', 'ellipse'],
+        ['E', 'ellipse'],
+      ]);
+      expect(result.edges.map((edge) => edge.style?.strokeStyle)).toEqual(['dashed', undefined]);
+    });
+
+    it('fills style=filled nodes like Graphviz and keeps same-color outlines visible', () => {
+      const result = parseDOT(`digraph {
+        subgraph cluster_0 { style=filled; color=lightgrey; node [style=filled, color=white]; a0 -> a1; }
+        B [style=filled]; C [style=filled, color=red, fillcolor=blue]; D [color=red];
+      }`);
+      expect(result.nodes.map((node) => node.style)).toEqual([
+        { backgroundColor: 'white' },
+        { backgroundColor: 'white' },
+        { backgroundColor: 'lightgrey' },
+        { backgroundColor: 'blue', strokeColor: 'red' },
+        { strokeColor: 'red' },
       ]);
     });
   });
@@ -298,7 +332,9 @@ describe('DOT Parser', () => {
     });
 
     it('reads root graph [...] attributes and ignores subgraph ones', () => {
-      const result = parseDOT('digraph { graph [rankdir=LR]; subgraph s { graph [rankdir=BT]; A } }');
+      const result = parseDOT(
+        'digraph { graph [rankdir=LR]; subgraph s { graph [rankdir=BT]; A } }'
+      );
       expect(result.options.direction).toBe('LR');
     });
 
