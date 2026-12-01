@@ -2,6 +2,129 @@ import { describe, it, expect } from 'vitest';
 import { parseDOT } from '../../../src/parser/dot-parser.js';
 
 describe('DOT Parser', () => {
+  describe('grouped targets, escapes, and defaults', () => {
+    it.each([
+      ['digraph { A -> {B C}; {D E} -> F }', ['A>B', 'A>C', 'D>F', 'E>F']],
+      ['digraph { A -> {B C} -> {D E} }', ['A>B', 'A>C', 'B>D', 'B>E', 'C>D', 'C>E']],
+      ['graph { {A B} -- C }', ['A>C', 'B>C']],
+    ])('expands grouped edge targets in %s', (dot, expected) => {
+      const result = parseDOT(dot);
+      const labels = new Map(result.nodes.map((node) => [node.id, node.label]));
+      expect(
+        result.edges.map((edge) => `${labels.get(edge.source)}>${labels.get(edge.target)}`).sort()
+      ).toEqual(expected);
+      expect(result.nodes.map((node) => node.label).sort()).toEqual(
+        [...new Set(expected.flatMap((pair) => pair.split('>')))].sort()
+      );
+      if (dot.startsWith('graph')) {
+        expect(result.edges.every((edge) => edge.style?.endArrowhead === null)).toBe(true);
+      }
+    });
+
+    it.each([
+      [String.raw`one\ntwo`, 'one\ntwo'],
+      [String.raw`one\ltwo\r`, 'one\ntwo\n'],
+      [String.raw`a\\b`, 'a\\b'],
+      [String.raw`literal\\n`, 'literal\\n'],
+    ])('decodes node and edge labels once: %s', (escaped, expected) => {
+      const result = parseDOT(`digraph { A [label="${escaped}"]; A -> B [label="${escaped}"] }`);
+      expect(result.nodes[0].label).toBe(expected);
+      expect(result.edges[0].label).toBe(expected);
+    });
+
+    it('applies defaults to explicit and implicit nodes and edges', () => {
+      const result = parseDOT(String.raw`digraph {
+        node [shape=diamond, fillcolor=lightblue, label="one\ntwo"];
+        edge [style=dashed, color=red, label="yes\nno"];
+        A; A -> B;
+      }`);
+      expect(result.nodes).toHaveLength(2);
+      expect(
+        result.nodes.every(
+          (node) =>
+            node.type === 'diamond' &&
+            node.label === 'one\ntwo' &&
+            node.style?.backgroundColor === 'lightblue'
+        )
+      ).toBe(true);
+      expect(result.edges[0]).toMatchObject({
+        label: 'yes\nno',
+        style: { strokeStyle: 'dashed', strokeColor: 'red' },
+      });
+    });
+
+    it('preserves HTML labels without decoding their backslashes', () => {
+      const result = parseDOT(
+        String.raw`digraph { A [label=<one\ntwo>]; A -> B [label=<yes\nno>] }`
+      );
+      expect(result.nodes[0].label).toBe(String.raw`<one\ntwo>`);
+      expect(result.edges[0].label).toBe(String.raw`<yes\nno>`);
+    });
+
+    it('keeps named subgraph defaults when the subgraph is reopened', () => {
+      const result = parseDOT(`digraph {
+        subgraph cluster_0 { node [shape=diamond]; A; }
+        node [shape=ellipse];
+        subgraph cluster_0 { B; }
+        C;
+      }`);
+      expect(result.nodes.map((node) => [node.label, node.type])).toEqual([
+        ['A', 'diamond'],
+        ['B', 'diamond'],
+        ['C', 'ellipse'],
+      ]);
+    });
+
+    it('captures defaults at creation and merges later explicit attributes', () => {
+      const result = parseDOT(`digraph {
+        A; node [shape=diamond, fillcolor=blue]; B -> C;
+        node [shape=ellipse]; D; B [color=red];
+        edge [style=dashed]; A -> B;
+        edge [style=dotted]; C -> D [style=solid]; D -> A;
+      }`);
+      const nodes = new Map(result.nodes.map((node) => [node.label, node]));
+      expect(nodes.get('A')?.type).toBe('rectangle');
+      expect(nodes.get('B')).toMatchObject({
+        type: 'diamond',
+        style: { backgroundColor: 'blue', strokeColor: 'red' },
+      });
+      expect(nodes.get('C')?.type).toBe('diamond');
+      expect(nodes.get('D')?.type).toBe('ellipse');
+      expect(result.edges.map((edge) => edge.style?.strokeStyle)).toEqual([
+        undefined,
+        'dashed',
+        undefined,
+        'dotted',
+      ]);
+    });
+
+    it('inherits subgraph defaults without leaking them to the parent or siblings', () => {
+      const result = parseDOT(`digraph {
+        node [shape=diamond]; edge [style=dashed];
+        subgraph cluster_0 {
+          node [shape=ellipse]; A -> B;
+          subgraph cluster_1 { edge [style=dotted]; B -> C; }
+        }
+        subgraph cluster_2 { D -> E; }
+        F -> A [style=solid];
+      }`);
+      expect(result.nodes.map((node) => [node.label, node.type])).toEqual([
+        ['A', 'ellipse'],
+        ['B', 'ellipse'],
+        ['C', 'ellipse'],
+        ['D', 'diamond'],
+        ['E', 'diamond'],
+        ['F', 'diamond'],
+      ]);
+      expect(result.edges.map((edge) => edge.style?.strokeStyle)).toEqual([
+        'dashed',
+        'dotted',
+        'dashed',
+        undefined,
+      ]);
+    });
+  });
+
   describe('node parsing', () => {
     it('should parse nodes from a simple digraph', () => {
       const result = parseDOT('digraph { A; B; C; }');

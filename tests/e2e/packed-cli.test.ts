@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { ExcalidrawFile } from '../../src/types/excalidraw.js';
 
 const PROJECT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
@@ -61,6 +62,113 @@ describe('packed CLI', () => {
       timeout: 60000,
     });
   }
+
+  function createDotScene(dot: string, name: string): ExcalidrawFile['elements'] {
+    const file = `${name}.excalidraw`;
+    run(['create', '--format', 'dot', '--inline', dot, '-o', file]);
+    const scene: ExcalidrawFile = JSON.parse(readFileSync(join(work, file), 'utf8'));
+    return scene.elements;
+  }
+
+  function dotNodes(elements: ExcalidrawFile['elements']) {
+    // The generator emits each DOT node's shape followed by its standalone label.
+    return elements.flatMap((element, index) =>
+      element.type === 'text' && element.containerId === null
+        ? [{ label: element.text, shape: elements[index - 1] }]
+        : []
+    );
+  }
+
+  it.each([
+    {
+      name: 'mixed-endpoints',
+      dot: 'digraph { A -> {B C}; {D E} -> F }',
+      nodes: ['A', 'B', 'C', 'D', 'E', 'F'],
+      edges: ['A->B', 'A->C', 'D->F', 'E->F'],
+    },
+    {
+      name: 'group-to-group',
+      dot: 'digraph { {A B} -> {C D} }',
+      nodes: ['A', 'B', 'C', 'D'],
+      edges: ['A->C', 'A->D', 'B->C', 'B->D'],
+    },
+  ])(
+    'binds every arrow for DOT $name',
+    ({ name, dot, nodes, edges }) => {
+      const elements = createDotScene(dot, name);
+      const labels = new Map(dotNodes(elements).map(({ label, shape }) => [shape.id, label]));
+
+      expect([...labels.values()].sort()).toEqual(nodes);
+      const connections = elements
+        .filter((element) => element.type === 'arrow')
+        .map((arrow) => {
+          const source = labels.get(arrow.startBinding?.elementId ?? '');
+          const target = labels.get(arrow.endBinding?.elementId ?? '');
+          return `${source}->${target}`;
+        });
+      expect(connections.sort()).toEqual(edges);
+    },
+    60000
+  );
+
+  it('decodes DOT line breaks and literal backslashes in node and edge labels', () => {
+    const elements = createDotScene(
+      String.raw`digraph {
+      A [label="NodeTop\nNodeLeft\lNodeRight\rNode\\nEnd"];
+      A -> B [label="EdgeTop\nEdgeLeft\lEdgeRight\rEdge\\nEnd"];
+    }`,
+      'escaped-labels'
+    );
+    const arrow = elements.find((element) => element.type === 'arrow');
+    expect(
+      dotNodes(elements).find(({ shape }) => shape.id === arrow?.startBinding?.elementId)?.label
+    ).toBe('NodeTop\nNodeLeft\nNodeRight\nNode\\nEnd');
+    const edgeLabel = elements.find(
+      (element) => element.type === 'text' && element.containerId === arrow?.id
+    );
+    expect(edgeLabel).toMatchObject({ text: 'EdgeTop\nEdgeLeft\nEdgeRight\nEdge\\nEnd' });
+
+    run(['convert', 'escaped-labels.excalidraw', '--format', 'svg', '-o', 'escaped-labels.svg']);
+    const svg = readFileSync(join(work, 'escaped-labels.svg'), 'utf8');
+    expect(svg).toMatch(/<text\b[^>]*>NodeLeft<\/text>/);
+    expect(svg).toMatch(/<text\b[^>]*>EdgeRight<\/text>/);
+  }, 120000);
+
+  it('applies DOT node and edge defaults with scoped and explicit overrides', () => {
+    const elements = createDotScene(
+      `digraph {
+      node [shape=diamond];
+      edge [style=dashed];
+      A -> B;
+      subgraph {
+        node [shape=ellipse];
+        edge [style=dotted];
+        C -> D;
+      }
+      E [shape=box];
+      E -> F [style=solid];
+    }`,
+      'scoped-defaults'
+    );
+    const nodeByLabel = new Map(dotNodes(elements).map(({ label, shape }) => [label, shape]));
+
+    expect(['A', 'B', 'C', 'D', 'E', 'F'].map((label) => nodeByLabel.get(label)?.type)).toEqual([
+      'diamond',
+      'diamond',
+      'ellipse',
+      'ellipse',
+      'rectangle',
+      'diamond',
+    ]);
+    const arrows = elements.filter((element) => element.type === 'arrow');
+    expect(
+      ['A', 'C', 'E'].map(
+        (label) =>
+          arrows.find((arrow) => arrow.startBinding?.elementId === nodeByLabel.get(label)?.id)
+            ?.strokeStyle
+      )
+    ).toEqual(['dashed', 'dotted', 'solid']);
+  }, 60000);
 
   it('creates from DSL, JSON, and DOT then converts SVG/PNG with theme, background, padding, and embed-scene', () => {
     expect(run(['create', '--inline', '(Start) -> [Process]', '-o', 'dsl.excalidraw'])).toContain(
