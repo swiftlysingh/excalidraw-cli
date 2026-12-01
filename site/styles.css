@@ -243,8 +243,6 @@ thead th {
   text-align: center;
 }
 .diagram img {
-  max-height: 560px;
-  width: auto;
   vertical-align: middle;
 }
 /* The dark export brings its own canvas, so it gets no frame. */
