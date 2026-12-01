@@ -22,6 +22,7 @@ import {
   type AttributeASTNode,
   type CommentASTNode,
   type GraphASTNode,
+  type LiteralASTNode,
   type SubgraphASTNode,
 } from 'ts-graphviz/ast';
 import { nanoid } from 'nanoid';
@@ -37,7 +38,7 @@ import type {
 } from '../types/dsl.js';
 import { DEFAULT_LAYOUT_OPTIONS } from '../types/dsl.js';
 
-type DotAttributes = Map<string, string>;
+type DotAttributes = Map<string, LiteralASTNode>;
 type DotScope = { node: DotAttributes; edge: DotAttributes };
 
 function applyAttributes(
@@ -46,14 +47,20 @@ function applyAttributes(
 ): void {
   for (const statement of statements) {
     if (statement.type !== 'Attribute') continue;
-    const { key, value } = statement;
-    let text = value.quoted === 'html' ? `<${value.value}>` : value.value;
-    if (key.value === 'label' && value.quoted !== 'html') {
-      // A single pass keeps an escaped backslash followed by n literal.
-      text = text.replace(/\\([nlr\\])/g, (_, escape: string) => (escape === '\\' ? '\\' : '\n'));
-    }
-    attributes.set(key.value, text);
+    attributes.set(statement.key.value, statement.value);
   }
+}
+
+function getAttribute(attributes: DotAttributes, key: string, nodeId?: string): string | undefined {
+  const literal = attributes.get(key);
+  if (!literal) return undefined;
+  if (literal.quoted === 'html') return `<${literal.value}>`;
+  if (key !== 'label') return literal.value;
+  // Decode once, after defaults are assigned, so escaped backslashes stay literal.
+  return literal.value.replace(/\\([nlr\\N])/g, (match, escape: string) => {
+    if (escape === 'N') return nodeId ?? match;
+    return escape === '\\' ? '\\' : '\n';
+  });
 }
 
 /**
@@ -115,19 +122,19 @@ function extractNodeStyle(attributes: DotAttributes): NodeStyle | undefined {
   const style: NodeStyle = {};
   let hasStyle = false;
 
-  const fillcolor = attributes.get('fillcolor');
+  const fillcolor = getAttribute(attributes, 'fillcolor');
   if (fillcolor) {
     style.backgroundColor = fillcolor;
     hasStyle = true;
   }
 
-  const color = attributes.get('color');
+  const color = getAttribute(attributes, 'color');
   if (color) {
     style.strokeColor = color;
     hasStyle = true;
   }
 
-  const styleAttr = attributes.get('style');
+  const styleAttr = getAttribute(attributes, 'style');
   if (styleAttr) {
     if (hasStyleValue(styleAttr, 'dashed')) {
       style.strokeStyle = 'dashed';
@@ -148,13 +155,13 @@ function extractEdgeStyle(attributes: DotAttributes): EdgeStyle | undefined {
   const style: EdgeStyle = {};
   let hasStyle = false;
 
-  const color = attributes.get('color');
+  const color = getAttribute(attributes, 'color');
   if (color) {
     style.strokeColor = color;
     hasStyle = true;
   }
 
-  const styleAttr = attributes.get('style');
+  const styleAttr = getAttribute(attributes, 'style');
   if (styleAttr) {
     if (hasStyleValue(styleAttr, 'dashed')) {
       style.strokeStyle = 'dashed';
@@ -227,7 +234,7 @@ export function parseDOT(input: string): FlowchartGraph {
                   id: nanoid(10),
                   source: source.id,
                   target: target.id,
-                  label: attributes.get('label'),
+                  label: getAttribute(attributes, 'label'),
                   style: rootGraph.directed ? style : { ...style, endArrowhead: null },
                 });
               }
@@ -250,7 +257,7 @@ export function parseDOT(input: string): FlowchartGraph {
 
   visit(rootGraph, { node: new Map(), edge: new Map() });
   const options: LayoutOptions = { ...DEFAULT_LAYOUT_OPTIONS };
-  const direction = mapRankDir(graphAttributes.get('rankdir'));
+  const direction = mapRankDir(getAttribute(graphAttributes, 'rankdir'));
   if (direction) options.direction = direction;
 
   return {
@@ -258,8 +265,8 @@ export function parseDOT(input: string): FlowchartGraph {
       nodes,
       ([nodeId, { id, attributes }]): GraphNode => ({
         id,
-        type: mapDotShape(attributes.get('shape')),
-        label: attributes.get('label') ?? nodeId,
+        type: mapDotShape(getAttribute(attributes, 'shape')),
+        label: getAttribute(attributes, 'label', nodeId) ?? nodeId,
         style: extractNodeStyle(attributes),
       })
     ),

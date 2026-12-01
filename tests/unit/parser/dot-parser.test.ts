@@ -61,6 +61,32 @@ describe('DOT Parser', () => {
       expect(result.edges[0].label).toBe(String.raw`<yes\nno>`);
     });
 
+    it('resolves node-name escapes after applying defaults and explicit labels', () => {
+      const result = parseDOT(String.raw`digraph {
+        node [label="name: \N"];
+        A -> B;
+        B [label="\N\nexplicit"];
+        C [label="\\N"];
+      }`);
+      expect(result.nodes.map((node) => node.label)).toEqual([
+        'name: A',
+        'B\nexplicit',
+        String.raw`\N`,
+      ]);
+    });
+
+    it('keeps escaped node-name defaults and HTML labels literal', () => {
+      const result = parseDOT(String.raw`digraph {
+        node [label="\\N"]; A -> B;
+        C [label=<\N>];
+      }`);
+      expect(result.nodes.map((node) => node.label)).toEqual([
+        String.raw`\N`,
+        String.raw`\N`,
+        String.raw`<\N>`,
+      ]);
+    });
+
     it('keeps named subgraph defaults when the subgraph is reopened', () => {
       const result = parseDOT(`digraph {
         subgraph cluster_0 { node [shape=diamond]; A; }

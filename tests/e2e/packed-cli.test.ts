@@ -170,6 +170,14 @@ describe('packed CLI', () => {
     ).toEqual(['dashed', 'dotted', 'solid']);
   }, 60000);
 
+  it('resolves node-name label defaults without decoding escaped names twice', () => {
+    const elements = createDotScene(
+      String.raw`digraph { node [label="\N"]; A -> B; C [label="\\N"]; }`,
+      'node-name-labels'
+    );
+    expect(dotNodes(elements).map(({ label }) => label)).toEqual(['A', 'B', String.raw`\N`]);
+  }, 60000);
+
   it('creates from DSL, JSON, and DOT then converts SVG/PNG with theme, background, padding, and embed-scene', () => {
     expect(run(['create', '--inline', '(Start) -> [Process]', '-o', 'dsl.excalidraw'])).toContain(
       'Created:'
