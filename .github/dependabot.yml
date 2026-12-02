@@ -6,6 +6,8 @@ updates:
       interval: monthly
     groups:
       npm-non-major:
+        exclude-patterns:
+          - '@excalidraw/utils'
         update-types:
           - minor
           - patch
@@ -21,3 +23,6 @@ updates:
       github-actions:
         patterns:
           - '*'
+        update-types:
+          - minor
+          - patch
