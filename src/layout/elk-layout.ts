@@ -63,10 +63,20 @@ function calculateNodeDimensions(node: GraphNode): { width: number; height: numb
   let width = label.width + 40;
   let height = label.height + 30;
 
+  // Excalidraw shrinks bound text inside ellipses (1/sqrt(2)) and diamonds (1/2)
+  // minus 10px padding; size containers so bound labels fit without wrapping.
+  if (node.type === 'ellipse') {
+    width = Math.max(width, Math.ceil((Math.ceil(label.width) + 20) * Math.SQRT2));
+    height = Math.max(height, Math.ceil((Math.ceil(label.height) + 20) * Math.SQRT2));
+  } else if (node.type === 'diamond') {
+    width = Math.max(width, 2 * (Math.ceil(label.width) + 20), 140);
+    height = Math.max(height, 2 * (Math.ceil(label.height) + 20), 100);
+  }
+
   // Minimum dimensions based on node type
   const minDimensions: Record<string, { width: number; height: number }> = {
     rectangle: { width: 100, height: 60 },
-    diamond: { width: 120, height: 80 },
+    diamond: { width: 140, height: 100 },
     ellipse: { width: 100, height: 60 },
     database: { width: 100, height: 70 },
   };
@@ -74,12 +84,6 @@ function calculateNodeDimensions(node: GraphNode): { width: number; height: numb
   const min = minDimensions[node.type] || minDimensions.rectangle;
   width = Math.max(width, min.width);
   height = Math.max(height, min.height);
-
-  // Diamonds need extra space for the rotated shape
-  if (node.type === 'diamond') {
-    width = Math.max(width * 1.4, 140);
-    height = Math.max(height * 1.4, 100);
-  }
 
   return { width, height };
 }

@@ -14,7 +14,7 @@ import { createBaseElement, resetIndexCounter } from '../../src/factory/index.js
 describe('editable flowchart generation', () => {
   it('fits and binds styled multiline labels alongside arrow bindings', async () => {
     const label = 'This label has more than thirty characters\nand a second line';
-    const style = { fontSize: 28, fontFamily: 3, strokeColor: '#b42318' };
+    const style = { fontSize: 28, fontFamily: 3, strokeColor: '#b42318', backgroundColor: '#b42318' };
     const file: ExcalidrawFile = JSON.parse(
       await createFlowchartFromJSON({
         nodes: [
@@ -30,7 +30,14 @@ describe('editable flowchart generation', () => {
     )!;
     const arrow = file.elements.find((element) => element.type === 'arrow')!;
 
-    expect(text).toMatchObject({ containerId: 'a', text: label, ...style });
+    expect(text).toMatchObject({
+      containerId: 'a',
+      text: label,
+      fontSize: style.fontSize,
+      fontFamily: style.fontFamily,
+      strokeColor: '#1e1e1e',
+    });
+    expect(shape.strokeColor).toBe('#b42318');
     expect(shape.boundElements).toEqual([
       { id: arrow.id, type: 'arrow' },
       { id: text.id, type: 'text' },
@@ -40,6 +47,48 @@ describe('editable flowchart generation', () => {
     expect(text.y).toBeGreaterThanOrEqual(shape.y + 15);
     expect(text.x + text.width).toBeLessThanOrEqual(shape.x + shape.width - 20);
     expect(text.y + text.height).toBeLessThanOrEqual(shape.y + shape.height - 15);
+  });
+
+  it('sizes diamond and ellipse containers for Excalidraw bound text limits', async () => {
+    const file: ExcalidrawFile = JSON.parse(
+      await createFlowchartFromJSON({
+        nodes: [
+          { id: 'd', label: '0123456789', type: 'diamond' },
+          { id: 'e', label: 'Initialize Process', type: 'ellipse' },
+        ],
+        edges: [{ from: 'e', to: 'd' }],
+      })
+    );
+    const diamond = file.elements.find((element) => element.id === 'd')!;
+    const diamondText = file.elements.find(
+      (element) => element.type === 'text' && element.containerId === 'd'
+    )!;
+    const ellipse = file.elements.find((element) => element.id === 'e')!;
+    const ellipseText = file.elements.find(
+      (element) => element.type === 'text' && element.containerId === 'e'
+    )!;
+
+    expect(Math.round(diamond.width / 2) - 10).toBeGreaterThanOrEqual(diamondText.width);
+    expect(Math.round(diamond.height / 2) - 10).toBeGreaterThanOrEqual(diamondText.height);
+    expect(Math.round((ellipse.width / 2) * Math.SQRT2) - 10).toBeGreaterThanOrEqual(
+      ellipseText.width
+    );
+    expect(Math.round((ellipse.height / 2) * Math.SQRT2) - 10).toBeGreaterThanOrEqual(
+      ellipseText.height
+    );
+  });
+
+  it('keeps DOT label color readable when node color matches fillcolor', async () => {
+    const file: ExcalidrawFile = JSON.parse(
+      await createFlowchartFromDOT('digraph { a [color=red, fillcolor=red, style=filled]; }')
+    );
+    const shape = file.elements.find((element) => element.type === 'rectangle')!;
+    const text = file.elements.find(
+      (element) => element.type === 'text' && element.containerId === shape.id
+    )!;
+
+    expect(shape).toMatchObject({ strokeColor: 'red', backgroundColor: 'red' });
+    expect(text.strokeColor).toBe('#1e1e1e');
   });
 
   it('orders scatter images behind shapes and keeps each scene’s indices independent', async () => {

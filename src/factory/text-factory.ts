@@ -111,7 +111,6 @@ export function createNodeLabel(
     index: options?.index,
     fontSize: options?.fontSize ?? node.style?.fontSize,
     fontFamily: node.style?.fontFamily,
-    strokeColor: node.style?.strokeColor,
   });
 }
 
