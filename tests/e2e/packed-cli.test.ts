@@ -71,12 +71,11 @@ describe('packed CLI', () => {
   }
 
   function dotNodes(elements: ExcalidrawFile['elements']) {
-    // The generator emits each DOT node's shape followed by its standalone label.
-    return elements.flatMap((element, index) =>
-      element.type === 'text' && element.containerId === null
-        ? [{ label: element.text, shape: elements[index - 1] }]
-        : []
-    );
+    return elements.flatMap((element) => {
+      if (element.type !== 'text') return [];
+      const shape = elements.find((candidate) => candidate.id === element.containerId);
+      return shape && shape.type !== 'arrow' ? [{ label: element.text, shape }] : [];
+    });
   }
 
   it.each([

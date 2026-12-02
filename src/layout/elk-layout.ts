@@ -19,6 +19,7 @@ import type {
   DecorationAnchor,
 } from '../types/dsl.js';
 import { getImageDimensions } from '../factory/image-factory.js';
+import { calculateTextDimensions } from '../factory/text-factory.js';
 
 // ELK types
 interface ElkNode {
@@ -34,7 +35,7 @@ interface ElkEdge {
   id: string;
   sources: string[];
   targets: string[];
-  labels?: Array<{ text: string }>;
+  labels?: Array<{ text: string; width: number; height: number }>;
   sections?: Array<{
     startPoint: { x: number; y: number };
     endPoint: { x: number; y: number };
@@ -58,18 +59,9 @@ function calculateNodeDimensions(node: GraphNode): { width: number; height: numb
     return getImageDimensions(node.image.src, node.image.width, node.image.height);
   }
 
-  const lines = node.label.split('\n');
-  const maxLineLength = Math.max(...lines.map((l) => l.length));
-  const lineCount = lines.length;
-
-  // Base character width (approximate)
-  const charWidth = 10;
-  const lineHeight = 25;
-  const paddingX = 40;
-  const paddingY = 30;
-
-  let width = maxLineLength * charWidth + paddingX;
-  let height = lineCount * lineHeight + paddingY;
+  const label = calculateTextDimensions(node.label, node.style?.fontSize);
+  let width = label.width + 40;
+  let height = label.height + 30;
 
   // Minimum dimensions based on node type
   const minDimensions: Record<string, { width: number; height: number }> = {
@@ -137,7 +129,7 @@ export async function layoutGraph(graph: FlowchartGraph): Promise<LayoutedGraph>
       id: edge.id,
       sources: [edge.source],
       targets: [edge.target],
-      labels: edge.label ? [{ text: edge.label }] : undefined,
+      labels: edge.label ? [{ text: edge.label, ...calculateTextDimensions(edge.label) }] : undefined,
     })),
   };
 

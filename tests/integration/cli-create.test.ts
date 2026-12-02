@@ -35,6 +35,15 @@ describe('CLI create options', () => {
     expect(result.stdout.trim()).toBe(PACKAGE_VERSION);
   });
 
+  it('keeps verbose diagnostics off stdout when writing JSON there', () => {
+    const result = runCLI(['create', '--inline', '[A]', '--verbose', '-o', '-']);
+
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject({ type: 'excalidraw' });
+    expect(result.stderr).toContain('Parsed 1 nodes and 0 edges');
+    expect(result.stderr).toContain('Layout complete.');
+  });
+
   it('preserves input spacing unless --spacing is supplied', () => {
     const inline = '@spacing 200\n[A] -> [B]\n[A] -> [C]';
     const inputSpacing = runCLI(['create', '--inline', inline, '--output', '-']);

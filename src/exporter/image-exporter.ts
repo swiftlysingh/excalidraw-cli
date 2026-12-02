@@ -174,6 +174,8 @@ export async function convertToPNG(
  * raw SVG export stays identical to Excalidraw's browser-oriented markup.
  */
 export function normalizeSvgForRasterization(svgString: string): string {
+  if (!svgString.includes('<symbol')) return svgString;
+
   const dom = new JSDOM(svgString, { contentType: 'image/svg+xml' });
   const doc = dom.window.document;
   const root = doc.documentElement;

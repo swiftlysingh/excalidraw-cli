@@ -8,24 +8,34 @@ import { nanoid } from 'nanoid';
 import type { ExcalidrawElementBase } from '../types/excalidraw.js';
 import { DEFAULT_ELEMENT_STYLE } from '../types/excalidraw.js';
 
-// Index counter for z-ordering
-let indexCounter = 0;
+const INDEX_DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+const INDEX_BASE = BigInt(INDEX_DIGITS.length);
 
-/**
- * Generate a unique index string for element ordering
- */
-function generateIndex(): string {
-  indexCounter++;
-  // Convert to base-26 alphabetic index (a, b, c, ..., aa, ab, ...)
-  let idx = indexCounter;
-  let result = '';
-  while (idx > 0) {
-    idx--;
-    result = String.fromCharCode(97 + (idx % 26)) + result;
-    idx = Math.floor(idx / 26);
-  }
-  return 'a' + result;
+export function createIndexAllocator(): () => string {
+  let length = 1;
+  let offset = 0n;
+  let capacity = INDEX_BASE;
+
+  return () => {
+    let value = offset++;
+    let digits = '';
+    for (let i = 0; i < length; i++) {
+      digits = INDEX_DIGITS[Number(value % INDEX_BASE)] + digits;
+      value /= INDEX_BASE;
+    }
+    // The prefix sorts each digit length after the previous one.
+    const index = String.fromCharCode(96 + length) + digits;
+
+    if (offset === capacity) {
+      length++;
+      offset = 0n;
+      capacity *= INDEX_BASE;
+    }
+    return index;
+  };
 }
+
+let nextStandaloneIndex = createIndexAllocator();
 
 /**
  * Generate a random seed for roughness rendering
@@ -69,7 +79,7 @@ export function createBaseElement(
     opacity: options?.opacity ?? DEFAULT_ELEMENT_STYLE.opacity,
     groupIds: options?.groupIds ?? [],
     frameId: options?.frameId ?? null,
-    index: options?.index ?? generateIndex(),
+    index: options?.index ?? nextStandaloneIndex(),
     roundness: options?.roundness ?? null,
     seed: options?.seed ?? generateSeed(),
     version: options?.version ?? 1,
@@ -86,7 +96,7 @@ export function createBaseElement(
  * Reset the index counter (useful for testing)
  */
 export function resetIndexCounter(): void {
-  indexCounter = 0;
+  nextStandaloneIndex = createIndexAllocator();
 }
 
 // Re-export defaults

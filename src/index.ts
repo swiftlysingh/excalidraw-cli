@@ -33,6 +33,7 @@ export type {
 
 // Parser exports
 export { parseDSL } from './parser/dsl-parser.js';
+export { parseDOT } from './parser/dot-parser.js';
 export { parseJSON, parseJSONString } from './parser/json-parser.js';
 
 // Layout exports
@@ -53,6 +54,7 @@ export { DEFAULT_LAYOUT_OPTIONS } from './types/dsl.js';
 export { DEFAULT_APP_STATE, DEFAULT_ELEMENT_STYLE } from './types/excalidraw.js';
 
 import { parseDSL as _parseDSL } from './parser/dsl-parser.js';
+import { parseDOT as _parseDOT } from './parser/dot-parser.js';
 import { parseJSON as _parseJSON } from './parser/json-parser.js';
 import { layoutGraph as _layoutGraph } from './layout/elk-layout.js';
 import {
@@ -76,6 +78,16 @@ export async function createFlowchartFromDSL(dsl: string): Promise<string> {
  */
 export async function createFlowchartFromJSON(input: FlowchartInput): Promise<string> {
   const graph = _parseJSON(input);
+  const layoutedGraph = await _layoutGraph(graph);
+  const excalidrawFile = _generateExcalidraw(layoutedGraph);
+  return _serializeExcalidraw(excalidrawFile);
+}
+
+/**
+ * High-level API: Create an Excalidraw flowchart from DOT string
+ */
+export async function createFlowchartFromDOT(dot: string): Promise<string> {
+  const graph = _parseDOT(dot);
   const layoutedGraph = await _layoutGraph(graph);
   const excalidrawFile = _generateExcalidraw(layoutedGraph);
   return _serializeExcalidraw(excalidrawFile);

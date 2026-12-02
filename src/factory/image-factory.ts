@@ -143,11 +143,13 @@ export function createFileData(
  */
 export function createImageElement(
   node: LayoutedNode,
-  fileId: string
+  fileId: string,
+  index?: string
 ): ExcalidrawImage {
   return {
     ...createBaseElement('image', node.x, node.y, node.width, node.height, {
       id: node.id,
+      index,
       roundness: null,
       boundElements: null,
       backgroundColor: 'transparent',
@@ -164,11 +166,13 @@ export function createImageElement(
  */
 export function createPositionedImageElement(
   image: LayoutedImage,
-  fileId: string
+  fileId: string,
+  index?: string
 ): ExcalidrawImage {
   return {
     ...createBaseElement('image', image.x, image.y, image.width, image.height, {
       id: image.id,
+      index,
       roundness: null,
       boundElements: null,
       backgroundColor: 'transparent',
