@@ -8,7 +8,7 @@ Generate editable Excalidraw diagrams from DSL, JSON, or Graphviz DOT. Built for
 
 An independent package, not the [official Excalidraw CLI](https://plus.excalidraw.com/docs/cli).
 
-[Website](https://excalidraw-cli.promptside.studio/?utm_source=github-readme&utm_medium=referral&utm_campaign=launch-dec-2026) | [Claude Code and Cursor guide](https://excalidraw-cli.promptside.studio/guides/claude-code-cursor-architecture-diagrams/?utm_source=github-readme&utm_medium=referral&utm_campaign=launch-dec-2026) | [Examples](https://excalidraw-cli.promptside.studio/examples/)
+[Website](https://excalidraw-cli.promptside.studio/?utm_source=github-readme&utm_medium=referral&utm_campaign=evergreen) | [Claude Code and Cursor guide](https://excalidraw-cli.promptside.studio/guides/claude-code-cursor-architecture-diagrams/?utm_source=github-readme&utm_medium=referral&utm_campaign=evergreen) | [Examples](https://excalidraw-cli.promptside.studio/examples/?utm_source=github-readme&utm_medium=referral&utm_campaign=evergreen)
 
 <p align="center">
   <img alt="Recorded terminal session creating and exporting a diagram with excalidraw-cli" src="docs/demo.gif" />
@@ -337,10 +337,14 @@ protected `main` is unchanged.
 To resume a partially published release, choose **retry** and enter its existing
 tag. A retry does not bump the version.
 
+## Status
+
+excalidraw-cli is feature-complete and in maintenance mode. Bug fixes, dependency updates, and pull requests are welcome.
+
 ## License
 
 MIT
 
 ## Other apps
 
-I also build [Holder](https://apps.apple.com/app/id6475649492) for storing cards and [RetroBudget](https://apps.apple.com/app/id6743363764) for tracking spending on iPhone.
+Built by [Pushpinder Singh](https://swifti.ng/?utm_source=github-readme&utm_medium=referral&utm_campaign=evergreen) at [Promptside Studio](https://promptside.studio/?utm_source=github-readme&utm_medium=referral&utm_campaign=evergreen). I also build [Holder](https://holder.promptside.studio/?utm_source=github-readme&utm_medium=referral&utm_campaign=evergreen) for storing cards and [RetroBudget](https://retrobudget.app/?utm_source=github-readme&utm_medium=referral&utm_campaign=evergreen) for tracking spending on iPhone.

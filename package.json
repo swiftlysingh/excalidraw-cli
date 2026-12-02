@@ -43,7 +43,7 @@
   "author": {
     "name": "Pushpinder Singh",
     "email": "sayhi@swiftlysingh.com",
-    "url": "https://github.com/swiftlysingh"
+    "url": "https://swifti.ng"
   },
   "license": "MIT",
   "repository": {
@@ -77,5 +77,5 @@
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
   },
-  "homepage": "https://excalidraw-cli.promptside.studio/?utm_source=npm-readme&utm_medium=referral&utm_campaign=launch-dec-2026"
+  "homepage": "https://excalidraw-cli.promptside.studio/?utm_source=npm-readme&utm_medium=referral&utm_campaign=evergreen"
 }

@@ -17,14 +17,34 @@ const escape = (text) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 const campaign = (url) =>
-  `${url}?utm_source=excalidraw-cli-site&utm_medium=referral&utm_campaign=launch-dec-2026`;
+  `${url}?utm_source=excalidraw-cli-site&utm_medium=referral&utm_campaign=evergreen`;
 const code = (text) =>
   `<div class="code-block"><button type="button" class="copy" aria-live="polite" hidden>Copy</button><pre tabindex="0"><code>${escape(text.trim())}</code></pre></div>`;
 
 await rm(out, { recursive: true, force: true });
 for (const dir of ['assets', 'examples']) await mkdir(resolve(out, dir), { recursive: true });
-for (const name of ['styles.css', 'site.js', 'analytics.js', 'favicon.svg', 'CNAME']) {
+for (const name of ['styles.css', 'site.js', 'favicon.svg', 'CNAME']) {
   await cp(resolve(site, name), resolve(out, name));
+}
+const posthogKey = process.env.POSTHOG_PROJECT_KEY?.trim();
+const posthogHost = process.env.POSTHOG_HOST?.trim();
+const analyticsPath = resolve(site, 'analytics.js');
+const analyticsOutput = resolve(out, 'analytics.js');
+if (posthogKey) {
+  let analytics = await readFile(analyticsPath, 'utf8');
+  analytics = analytics.replace(
+    "const POSTHOG_PROJECT_KEY = '';",
+    () => `const POSTHOG_PROJECT_KEY = ${JSON.stringify(posthogKey)};`
+  );
+  if (posthogHost) {
+    analytics = analytics.replace(
+      /^const POSTHOG_HOST = .*;$/m,
+      () => `const POSTHOG_HOST = ${JSON.stringify(posthogHost)};`
+    );
+  }
+  await writeFile(analyticsOutput, analytics);
+} else {
+  await cp(analyticsPath, analyticsOutput);
 }
 for (const name of ['ios-app-architecture.png', 'leetcode.png', 'up.png']) {
   await cp(resolve(root, 'assets', name), resolve(out, 'assets', name));
@@ -228,7 +248,17 @@ for (const page of pages) {
     operatingSystem: 'macOS, Linux, Windows',
     runtimePlatform: 'Node.js >=20.19.0',
     license: `${repo}/blob/main/LICENSE`,
-    author: { '@type': 'Person', name: 'Pushpinder Singh', url: 'https://github.com/swiftlysingh' },
+    author: {
+      '@type': 'Person',
+      name: 'Pushpinder Singh',
+      url: 'https://swifti.ng',
+      sameAs: ['https://github.com/swiftlysingh', 'https://x.com/swiftlysingh'],
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'Promptside Studio',
+      url: 'https://promptside.studio',
+    },
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     downloadUrl: 'https://www.npmjs.com/package/@swiftlysingh/excalidraw-cli',
     featureList: [
@@ -242,7 +272,7 @@ for (const page of pages) {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(page.title)}</title><meta name="description" content="${escape(page.description)}"><link rel="canonical" href="${origin}${page.path}"><meta property="og:type" content="${page.path === guide ? 'article' : 'website'}"><meta property="og:title" content="${escape(page.title)}"><meta property="og:description" content="${escape(page.description)}"><meta property="og:url" content="${origin}${page.path}"><meta property="og:site_name" content="excalidraw-cli by Promptside Studio"><meta property="og:image" content="${origin}/assets/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Draw Excalidraw diagrams from Claude Code or Cursor"><meta name="twitter:card" content="summary_large_image"><meta name="color-scheme" content="light dark"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css"><script type="application/ld+json">${JSON.stringify(jsonLD)}</script><script src="/site.js" defer></script><script src="/analytics.js" defer></script></head>
 <body><a class="skip" href="#main">Skip to content</a><header class="site-header"><div class="wrap"><a class="brand" href="/">excalidraw-cli</a><nav aria-label="Main navigation">${navLink(page, '/', 'Docs')}${navLink(page, guide, 'Guide')}${navLink(page, '/examples/', 'Examples')}<a href="${tokens.GITHUB}">GitHub</a></nav></div></header>
 <main id="main" class="wrap">${body}</main>
-<footer class="site-footer"><div class="wrap"><p>Made by <a href="https://promptside.studio/?utm_source=excalidraw-cli-site&utm_medium=referral&utm_campaign=launch-dec-2026">Pushpinder at Promptside Studio</a>. Independent project, not affiliated with Excalidraw.</p><nav aria-label="Project links"><a href="${tokens.GITHUB}">Source on GitHub</a><a href="${tokens.NPM}">Package on npm</a><a href="${repo}/blob/main/LICENSE">MIT license</a></nav></div></footer></body></html>`;
+<footer class="site-footer"><div class="wrap"><p>Made by <a href="${campaign('https://swifti.ng/')}">Pushpinder Singh</a> at <a href="${campaign('https://promptside.studio/')}">Promptside Studio</a>. Also built <a href="${campaign('https://holder.promptside.studio/')}">Holder</a> and <a href="${campaign('https://retrobudget.app/')}">RetroBudget</a>. Independent project, not affiliated with Excalidraw.</p><nav aria-label="Project links"><a href="${tokens.GITHUB}">Source on GitHub</a><a href="${tokens.NPM}">Package on npm</a><a href="${repo}/blob/main/LICENSE">MIT license</a></nav></div></footer></body></html>`;
   const dir = resolve(out, `.${page.path}`);
   await mkdir(dir, { recursive: true });
   await writeFile(resolve(dir, 'index.html'), html);

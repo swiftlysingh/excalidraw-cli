@@ -23,9 +23,9 @@ No DNS or Pages settings are changed by this PR. The deploy job requires the Pag
 
 ## Analytics
 
-`site/analytics.js` has an empty `POSTHOG_PROJECT_KEY` and a marked TODO. It makes no analytics request until a key is supplied. Set the project's matching ingestion host too. Once enabled, it captures page views and page leaves, with autocapture and session recording disabled and memory-only persistence. Outbound GitHub/npm links use `utm_source=excalidraw-cli-site`, `utm_medium=referral`, and `utm_campaign=launch-dec-2026`. Incoming query strings are left intact. [PostHog captures UTM properties from the page URL](https://posthog.com/docs/data/utm-segmentation) when the key is configured. Internal links remain root-relative and untagged.
+Set the GitHub Actions repository variable `POSTHOG_PROJECT_KEY` to enable analytics in the Pages build. Set `POSTHOG_HOST` if your project uses an ingestion host other than `https://us.i.posthog.com`. The build injects these values into the generated script. Leave the key in `site/analytics.js` empty so analytics stays off by default. Once enabled, it captures page views and page leaves, with autocapture and session recording disabled and memory-only persistence. Outbound GitHub, npm, and footer links use `utm_source=excalidraw-cli-site`, `utm_medium=referral`, and `utm_campaign=evergreen`. Incoming query strings are left intact. [PostHog captures UTM properties from the page URL](https://posthog.com/docs/data/utm-segmentation) when the key is configured. Internal links remain root-relative and untagged.
 
-Directories, Show HN, the X launch post, and GitHub/npm homepage links point to `/`. Reddit and X walkthrough posts point to `/guides/claude-code-cursor-architecture-diagrams/`. Incoming campaign links keep `utm_campaign=launch-dec-2026` and the source/medium assigned by the listing or post.
+Directories, Show HN, the X launch post, and GitHub/npm homepage links point to `/`. Reddit and X walkthrough posts point to `/guides/claude-code-cursor-architecture-diagrams/`. Incoming campaign links keep `utm_campaign=evergreen` and the source/medium assigned by the listing or post.
 
 ## 1.6.0 release follow-up
 

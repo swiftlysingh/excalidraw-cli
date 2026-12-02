@@ -1,0 +1,68 @@
+name: Monthly maintenance check
+
+on:
+  schedule:
+    - cron: '0 6 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: monthly-maintenance-check
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:run
+      - run: npm audit --omit=dev --audit-level=high
+      - name: Check public URLs
+        if: '!cancelled()'
+        run: |
+          node --input-type=module <<'JS'
+          const urls = [
+            'https://excalidraw-cli.promptside.studio/',
+            'https://excalidraw-cli.promptside.studio/examples/',
+            'https://excalidraw-cli.promptside.studio/guides/claude-code-cursor-architecture-diagrams/',
+            'https://promptside.studio/',
+            'https://swifti.ng/',
+            'https://holder.promptside.studio/',
+            'https://retrobudget.app/',
+          ];
+          await Promise.all(urls.map(async (url) => {
+            try {
+              const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+              await response.body?.cancel();
+              if (response.status !== 200) throw new Error(`HTTP ${response.status}`);
+            } catch (error) {
+              console.error(`${url} ${error.message}`);
+              process.exitCode = 1;
+            }
+          }));
+          JS
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title='Monthly maintenance check failed'
+          body="The monthly maintenance check failed. [View the run]($RUN_URL)."
+          issue=$(gh api --paginate "repos/$GH_REPO/issues?state=open&per_page=100" \
+            --jq '.[] | select(.pull_request == null and .title == "Monthly maintenance check failed") | .number')
+          issue=${issue%%$'\n'*}
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
