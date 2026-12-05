@@ -6,8 +6,9 @@ import { fileURLToPath } from 'node:url';
 const PROJECT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /**
- * CLI tests spawn dist/cli.js. Build once before any test file starts, so they
- * never run a stale build and never race a rebuild that rewrites dist mid-run.
+ * CLI tests spawn dist/cli.js. Build once before any test file starts, so a run
+ * never tests a stale build or races a rebuild that rewrites dist mid-run.
+ * Vitest 2 runs this once per process: in watch mode, restart after src edits.
  */
 export default function buildDist(): void {
   const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');

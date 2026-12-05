@@ -52,7 +52,8 @@ describe('packed CLI', () => {
         prefix,
         join(prefix, tarball),
       ],
-      { cwd: PROJECT_ROOT, encoding: 'utf8' }
+      // A hook timeout cannot interrupt this synchronous call, so bound it here.
+      { cwd: PROJECT_ROOT, encoding: 'utf8', timeout: 80_000 }
     );
     bin = join(prefix, 'node_modules', '.bin', 'excalidraw-cli');
   }, 90000);

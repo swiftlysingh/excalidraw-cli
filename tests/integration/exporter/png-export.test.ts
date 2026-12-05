@@ -7,7 +7,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { inflateSync } from 'zlib';
-import { convertToPNG } from '../../../src/exporter/image-exporter.js';
+import { convertImage, convertToPNG } from '../../../src/exporter/image-exporter.js';
 import {
   createMinimalFile,
   createLabeledAngledArrowFile,
@@ -120,13 +120,25 @@ function getPixel(
 describe('convertToPNG', () => {
   describe('scale factor', () => {
     it('multiplies pixel dimensions by the scale factor', async () => {
-      const file = createMinimalFile();
-      const png1x = decodePngRgba(await convertToPNG(file, { scale: 1 }));
-      const png2x = decodePngRgba(await convertToPNG(file, { scale: 2 }));
+      // convertImage is what the CLI calls, so this also covers option forwarding.
+      const render = async (scale: number) =>
+        decodePngRgba(
+          (await convertImage(createMinimalFile(), { format: 'png', scale })) as Buffer
+        );
+      const png1x = await render(1);
+      const png2x = await render(2);
 
       // Rounding the fractional natural size can shift the scaled size by 1px.
       expect(Math.abs(png2x.width - 2 * png1x.width)).toBeLessThanOrEqual(1);
       expect(Math.abs(png2x.height - 2 * png1x.height)).toBeLessThanOrEqual(1);
+    }, 30000);
+  });
+
+  describe('dark mode', () => {
+    it('paints the dark background', async () => {
+      const png = decodePngRgba(await convertToPNG(createMinimalFile(), { dark: true }));
+      const [r, g, b] = getPixel(png, 0, 0);
+      expect(Math.max(r, g, b)).toBeLessThan(64);
     }, 30000);
   });
 

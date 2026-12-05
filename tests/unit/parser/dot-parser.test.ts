@@ -189,36 +189,26 @@ describe('DOT Parser', () => {
   });
 
   describe('node parsing', () => {
-    it('should parse rectangle nodes (default shape)', () => {
-      const result = parseDOT('digraph { A [shape=box]; }');
+    it.each([
+      ['box', 'rectangle'],
+      ['rect', 'rectangle'],
+      ['ellipse', 'ellipse'],
+      ['oval', 'ellipse'],
+      ['circle', 'ellipse'],
+      ['diamond', 'diamond'],
+      ['cylinder', 'database'],
+      ['record', 'database'],
+    ])('maps shape=%s to %s', (shape, type) => {
+      const result = parseDOT(`digraph { A [shape=${shape}]; }`);
       expect(result.nodes).toHaveLength(1);
-      expect(result.nodes[0].type).toBe('rectangle');
-    });
-
-    it('should parse ellipse nodes', () => {
-      const result = parseDOT('digraph { Start [shape=ellipse]; }');
-      expect(result.nodes).toHaveLength(1);
-      expect(result.nodes[0].type).toBe('ellipse');
-      expect(result.nodes[0].label).toBe('Start');
-    });
-
-    it('should parse diamond nodes', () => {
-      const result = parseDOT('digraph { Decision [shape=diamond]; }');
-      expect(result.nodes).toHaveLength(1);
-      expect(result.nodes[0].type).toBe('diamond');
-    });
-
-    it('should parse cylinder nodes as database', () => {
-      const result = parseDOT('digraph { DB [shape=cylinder]; }');
-      expect(result.nodes).toHaveLength(1);
-      expect(result.nodes[0].type).toBe('database');
+      expect(result.nodes[0].type).toBe(type);
     });
   });
 
   describe('direction/layout options', () => {
-    it('should parse rankdir LR', () => {
-      const result = parseDOT('digraph { rankdir=LR; A -> B; }');
-      expect(result.options.direction).toBe('LR');
+    it.each(['LR', 'BT', 'RL'])('should parse rankdir %s', (rankdir) => {
+      const result = parseDOT(`digraph { rankdir=${rankdir}; A -> B; }`);
+      expect(result.options.direction).toBe(rankdir);
     });
 
     it('should default to TB when no rankdir specified', () => {
