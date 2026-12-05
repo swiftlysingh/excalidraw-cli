@@ -46,8 +46,13 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Generate static site and real example downloads
+        env:
+          POSTHOG_PROJECT_KEY: ${{ vars.POSTHOG_PROJECT_KEY }}
+          POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
         run: node site/build.mjs
       - name: Check pages, links, metadata, and downloads
+        env:
+          POSTHOG_PROJECT_KEY: ${{ vars.POSTHOG_PROJECT_KEY }}
         run: node site/check.mjs
       - uses: actions/upload-pages-artifact@v3
         with:

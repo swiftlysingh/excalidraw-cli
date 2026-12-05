@@ -92,7 +92,7 @@ describe('package metadata', () => {
   it('declares npm author metadata and discovery keywords', () => {
     expect(packageJson.author?.name).toBe('Pushpinder Singh');
     expect(packageJson.author?.email).toBe('sayhi@swiftlysingh.com');
-    expect(packageJson.author?.url).toBe('https://github.com/swiftlysingh');
+    expect(packageJson.author?.url).toBe('https://swifti.ng');
     expect(packageJson.keywords).toEqual(
       expect.arrayContaining([
         'excalidraw',

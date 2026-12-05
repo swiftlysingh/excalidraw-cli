@@ -10,7 +10,11 @@ const routes = ['/', '/examples/', '/guides/claude-code-cursor-architecture-diag
 const documents = new Map();
 const titles = new Set();
 const siteScript = await readFile(new URL('./site.js', import.meta.url), 'utf8');
-const analyticsScript = await readFile(new URL('./analytics.js', import.meta.url), 'utf8');
+const analyticsScript = await readFile(new URL('./dist/analytics.js', import.meta.url), 'utf8');
+const analyticsEnabled = Boolean(process.env.POSTHOG_PROJECT_KEY?.trim());
+if (!analyticsEnabled) {
+  assert.equal(analyticsScript, await readFile(new URL('./analytics.js', import.meta.url), 'utf8'));
+}
 const descriptions = new Set();
 for (const route of routes) {
   const html = await readFile(resolve(out, `.${route}`, 'index.html'), 'utf8');
@@ -18,7 +22,7 @@ for (const route of routes) {
   const doc = new JSDOM(html).window.document;
   documents.set(route, doc);
   const campaignQuery =
-    '?utm_source=fixture&utm_medium=community&utm_campaign=launch-dec-2026&utm_content=walkthrough';
+    '?utm_source=fixture&utm_medium=community&utm_campaign=evergreen&utm_content=walkthrough';
   const runtime = new JSDOM(html, {
     url: `${origin}${route}${campaignQuery}`,
     runScripts: 'outside-only',
@@ -30,8 +34,12 @@ for (const route of routes) {
     campaignQuery,
     'Entry query must remain intact for PostHog'
   );
-  assert.equal(runtime.window.posthog, undefined, 'Analytics must remain disabled without a key');
-  assert.equal(runtime.window.document.querySelectorAll('script[src^="https://"]').length, 0);
+  if (analyticsEnabled) {
+    assert(runtime.window.posthog, 'Analytics must initialize with a key');
+  } else {
+    assert.equal(runtime.window.posthog, undefined, 'Analytics must remain disabled without a key');
+    assert.equal(runtime.window.document.querySelectorAll('script[src^="https://"]').length, 0);
+  }
   runtime.window.close();
   assert.equal(doc.documentElement.lang, 'en');
   assert.equal(doc.querySelectorAll('h1').length, 1, `One h1 in ${route}`);
@@ -47,6 +55,13 @@ for (const route of routes) {
   const schema = JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent);
   assert.equal(schema['@type'], 'SoftwareApplication');
   assert.equal(schema.name, '@swiftlysingh/excalidraw-cli');
+  assert.equal(schema.author.url, 'https://swifti.ng');
+  assert.equal(schema.publisher.url, 'https://promptside.studio');
+  const footerLinks = Array.from(doc.querySelectorAll('footer a'), (link) => link.href);
+  for (const host of ['swifti.ng', 'promptside.studio', 'holder.promptside.studio', 'retrobudget.app']) {
+    const url = `https://${host}/?utm_source=excalidraw-cli-site&utm_medium=referral&utm_campaign=evergreen`;
+    assert(footerLinks.includes(url), `Missing footer link to ${host} in ${route}`);
+  }
   for (const img of doc.querySelectorAll('img')) {
     assert(img.hasAttribute('alt'), `Image missing alt in ${route}`);
     assert(img.width > 0 && img.height > 0, `Image missing dimensions in ${route}`);
