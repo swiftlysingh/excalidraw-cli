@@ -1,7 +1,7 @@
 {
   "name": "@swiftlysingh/excalidraw-cli",
   "version": "1.7.0",
-  "description": "CLI for creating Excalidraw flowcharts programmatically",
+  "description": "Generate editable Excalidraw diagrams from DSL, JSON, or Graphviz DOT. Built for agents and scripts.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

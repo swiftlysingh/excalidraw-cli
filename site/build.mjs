@@ -132,16 +132,16 @@ const featured = [
   {
     file: 'ios-app-architecture.png',
     title: 'iOS app architecture',
-    width: 1620,
-    height: 230,
+    width: 1501,
+    height: 190,
     alt: 'An iOS app architecture, from a SwiftUI view and ViewModel through Core Data and an API service to a remote database',
     caption: 'A SwiftUI view and ViewModel talking to Core Data and an API service.',
   },
   {
     file: 'leetcode.png',
     title: 'LeetCode problem-solving flow',
-    width: 1129,
-    height: 1788,
+    width: 1212,
+    height: 1769,
     dark: true,
     alt: 'A LeetCode problem-solving flow, from reading the problem through tests, debugging, and submit',
     caption:
@@ -150,8 +150,8 @@ const featured = [
   {
     file: 'up.png',
     title: 'Simple flow',
-    width: 130,
-    height: 360,
+    width: 138,
+    height: 364,
     alt: 'A short three-node flow with Input, Process, and Result',
     caption: 'Input, Process, and Result.',
   },

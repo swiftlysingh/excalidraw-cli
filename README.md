@@ -20,7 +20,9 @@ Recorded terminal session, not an agent run.
 
 - **Text-based DSL** for quick flowchart creation
 - **JSON API** for programmatic use
+- **Graphviz DOT** input, including existing `.dot` and `.gv` files
 - **Auto-layout** using ELK.js (Eclipse Layout Kernel)
+- **Editable Excalidraw output**, with labels bound to their shapes and elbow arrows that re-route when you drag a node
 - **Multiple flow directions**: TB (top-bottom), BT, LR, RL
 - **Export to PNG & SVG** with dark mode, custom backgrounds, scale, and padding
 - **Programmable API** for integration into other tools
@@ -271,6 +273,7 @@ excalidraw-cli create flowchart.json -o diagram.excalidraw
 import {
   createFlowchartFromDSL,
   createFlowchartFromJSON,
+  createFlowchartFromDOT,
 } from '@swiftlysingh/excalidraw-cli';
 
 // From DSL
@@ -285,6 +288,9 @@ const json2 = await createFlowchartFromJSON({
   ],
   edges: [{ from: 'a', to: 'b' }]
 });
+
+// From Graphviz DOT, needs 1.7.0 or later
+const json3 = await createFlowchartFromDOT('digraph { A -> B; }');
 ```
 
 ### Export API
