@@ -143,8 +143,8 @@ export function createEdgeLabel(
   }
 
   // Find midpoint of the arrow path
-  let midX = 0;
-  let midY = 0;
+  let midX: number;
+  let midY: number;
 
   if (points.length === 2) {
     // Simple two-point arrow
