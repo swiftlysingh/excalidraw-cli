@@ -22,7 +22,6 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npm run build
       - run: npm run test:run
       - run: npm audit --omit=dev --audit-level=high
         if: '!cancelled()'

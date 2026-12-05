@@ -63,16 +63,17 @@ describe('packed CLI', () => {
     rmSync(work, { recursive: true, force: true });
   });
 
-  function run(args: string[]): string {
+  function run(args: string[], input?: string): string {
     return execFileSync(bin, args, {
       cwd: work,
       encoding: 'utf8',
       timeout: 60000,
+      input,
     });
   }
 
   it('creates from DSL, JSON, and DOT then converts SVG/PNG with theme, background, padding, and embed-scene', () => {
-    expect(run(['create', '--inline', '(Start) -> [Process]', '-o', 'dsl.excalidraw'])).toContain(
+    expect(run(['create', '--stdin', '-o', 'dsl.excalidraw'], '(Start) -> [Process]')).toContain(
       'Created:'
     );
     expect(
