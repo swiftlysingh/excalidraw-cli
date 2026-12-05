@@ -122,21 +122,15 @@ export function generateExcalidraw(graph: LayoutedGraph): ExcalidrawFile {
   const missingImageNodes = new Set<string>();
 
   for (const edge of graph.edges) {
-    const sourceNode = nodeMap.get(edge.source);
-    const targetNode = nodeMap.get(edge.target);
+    // Edges with a missing endpoint emit no arrow (skipped below).
+    if (!nodeMap.has(edge.source) || !nodeMap.has(edge.target)) continue;
 
-    if (sourceNode) {
-      if (!nodeBoundElements.has(edge.source)) {
-        nodeBoundElements.set(edge.source, []);
+    // A Set lists a self-loop once.
+    for (const nodeId of new Set([edge.source, edge.target])) {
+      if (!nodeBoundElements.has(nodeId)) {
+        nodeBoundElements.set(nodeId, []);
       }
-      nodeBoundElements.get(edge.source)!.push({ id: edge.id, type: 'arrow' });
-    }
-
-    if (targetNode) {
-      if (!nodeBoundElements.has(edge.target)) {
-        nodeBoundElements.set(edge.target, []);
-      }
-      nodeBoundElements.get(edge.target)!.push({ id: edge.id, type: 'arrow' });
+      nodeBoundElements.get(nodeId)!.push({ id: edge.id, type: 'arrow' });
     }
   }
 
@@ -226,7 +220,7 @@ export function generateExcalidraw(graph: LayoutedGraph): ExcalidrawFile {
         edge.sourcePoint.x,
         edge.sourcePoint.y,
         edge.id,
-        { id: labelId, index: nextIndex() }
+        { id: labelId, index: nextIndex(), center: edge.labelCenter }
       );
       elements.push(textElement);
     }

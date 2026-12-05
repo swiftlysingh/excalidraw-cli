@@ -35,7 +35,14 @@ interface ElkEdge {
   id: string;
   sources: string[];
   targets: string[];
-  labels?: Array<{ text: string; width: number; height: number }>;
+  labels?: Array<{
+    text: string;
+    width: number;
+    height: number;
+    x?: number;
+    y?: number;
+    layoutOptions?: Record<string, string>;
+  }>;
   sections?: Array<{
     startPoint: { x: number; y: number };
     endPoint: { x: number; y: number };
@@ -59,7 +66,7 @@ function calculateNodeDimensions(node: GraphNode): { width: number; height: numb
     return getImageDimensions(node.image.src, node.image.width, node.image.height);
   }
 
-  const label = calculateTextDimensions(node.label, node.style?.fontSize);
+  const label = calculateTextDimensions(node.label, node.style?.fontSize, node.style?.fontFamily);
   let width = label.width + 40;
   let height = label.height + 30;
 
@@ -133,7 +140,17 @@ export async function layoutGraph(graph: FlowchartGraph): Promise<LayoutedGraph>
       id: edge.id,
       sources: [edge.source],
       targets: [edge.target],
-      labels: edge.label ? [{ text: edge.label, ...calculateTextDimensions(edge.label) }] : undefined,
+      // Excalidraw centers arrow labels on the line, so reserve the space there
+      // too; ELK otherwise places labels beside the edge.
+      labels: edge.label
+        ? [
+            {
+              text: edge.label,
+              ...calculateTextDimensions(edge.label),
+              layoutOptions: { 'elk.edgeLabels.inline': 'true' },
+            },
+          ]
+        : undefined,
     })),
   };
 
@@ -218,11 +235,20 @@ export async function layoutGraph(graph: FlowchartGraph): Promise<LayoutedGraph>
       }
     }
 
+    const label = elkEdge.labels?.[0];
     layoutedEdges.push({
       ...originalEdge,
       points,
       sourcePoint,
       targetPoint,
+      ...(section &&
+        label?.x !== undefined &&
+        label.y !== undefined && {
+          labelCenter: {
+            x: label.x + label.width / 2 + graph.options.padding,
+            y: label.y + label.height / 2 + graph.options.padding,
+          },
+        }),
     });
   }
 

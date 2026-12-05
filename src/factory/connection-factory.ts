@@ -60,11 +60,21 @@ export function createArrow(
   const width = maxX - minX;
   const height = maxY - minY;
 
+  // ELK routes edges orthogonally, which Excalidraw draws as elbow arrows.
+  // Elbow arrows must be axis-aligned (within Excalidraw's 1px tolerance), so
+  // the center-to-center fallback route stays a plain arrow.
+  const elbowed = edge.points.every(
+    ([px, py], i) =>
+      i === 0 ||
+      Math.abs(px - edge.points[i - 1][0]) < 1 ||
+      Math.abs(py - edge.points[i - 1][1]) < 1
+  );
+
   return {
     ...createBaseElement('arrow', x, y, width, height, {
       id: edge.id,
       index,
-      roundness: { type: 2 }, // Proportional roundness for smooth curves
+      roundness: null,
       boundElements: boundElements || null,
       ...styleProps,
     }),
@@ -75,7 +85,8 @@ export function createArrow(
     endBinding: calculateBindingPoint(targetNode, edge.targetPoint),
     startArrowhead: styleProps.startArrowhead !== undefined ? styleProps.startArrowhead : null,
     endArrowhead: styleProps.endArrowhead !== undefined ? styleProps.endArrowhead : 'arrow',
-    elbowed: false,
+    elbowed,
+    ...(elbowed && { fixedSegments: null, startIsSpecial: null, endIsSpecial: null }),
   } as ExcalidrawArrow;
 }
 
