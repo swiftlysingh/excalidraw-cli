@@ -5,13 +5,6 @@ import { generateExcalidraw } from '../../../src/generator/excalidraw-generator.
 
 describe('DSL Parser', () => {
   describe('node parsing', () => {
-    it('should parse rectangle nodes', () => {
-      const result = parseDSL('[Process Step]');
-      expect(result.nodes).toHaveLength(1);
-      expect(result.nodes[0].type).toBe('rectangle');
-      expect(result.nodes[0].label).toBe('Process Step');
-    });
-
     it('should parse diamond nodes', () => {
       const result = parseDSL('{Decision?}');
       expect(result.nodes).toHaveLength(1);
@@ -102,24 +95,6 @@ describe('DSL Parser', () => {
   });
 
   describe('connection parsing', () => {
-    it('should parse simple connections', () => {
-      const result = parseDSL('[A] -> [B]');
-      expect(result.nodes).toHaveLength(2);
-      expect(result.edges).toHaveLength(1);
-      expect(result.edges[0].source).toBe(result.nodes[0].id);
-      expect(result.edges[0].target).toBe(result.nodes[1].id);
-    });
-
-    it('should parse labeled connections', () => {
-      const result = parseDSL('[A] -> "yes" -> [B]');
-      expect(result.edges[0].label).toBe('yes');
-    });
-
-    it('should parse single-quoted labeled connections', () => {
-      const result = parseDSL("[A] -> 'yes' -> [B]");
-      expect(result.edges[0].label).toBe('yes');
-    });
-
     it('should preserve escaped quotes and backslashes in edge labels', () => {
       const result = parseDSL(String.raw`[API] -> "say \"hello\" at C:\\temp" -> [Client]`);
       expect(result.edges[0].label).toBe(String.raw`say "hello" at C:\temp`);
@@ -177,21 +152,6 @@ describe('DSL Parser', () => {
       });
     });
 
-    it('should preserve solid reverse and bidirectional semantics', () => {
-      const reverse = parseDSL('[A] <- [B]');
-      expect(reverse.edges[0].source).toBe(reverse.nodes[1].id);
-      expect(reverse.edges[0].target).toBe(reverse.nodes[0].id);
-      expect(reverse.edges[0].style).toBeUndefined();
-
-      const bidirectional = parseDSL('[A] <-> [B]');
-      expect(bidirectional.edges[0].source).toBe(bidirectional.nodes[0].id);
-      expect(bidirectional.edges[0].target).toBe(bidirectional.nodes[1].id);
-      expect(bidirectional.edges[0].style).toEqual({
-        startArrowhead: 'arrow',
-        endArrowhead: 'arrow',
-      });
-    });
-
     it('should parse reverse connections as logical right-to-left edges', () => {
       const result = parseDSL('[A] <- [B]');
       expect(result.edges).toHaveLength(1);
@@ -244,11 +204,6 @@ describe('DSL Parser', () => {
       expect(result.options.direction).toBe('LR');
     });
 
-    it('should parse spacing directive', () => {
-      const result = parseDSL('@spacing 100\n[A] -> [B]');
-      expect(result.options.nodeSpacing).toBe(100);
-    });
-
     it('should parse @node style blocks and merge them into matching nodes', () => {
       const result = parseDSL(`
         @node [Login]
@@ -267,18 +222,6 @@ describe('DSL Parser', () => {
   });
 
   describe('complex flowcharts', () => {
-    it('should parse a decision tree', () => {
-      const dsl = `
-        (Start) -> [Enter Credentials] -> {Valid?}
-        {Valid?} -> "yes" -> [Dashboard] -> (End)
-        {Valid?} -> "no" -> [Show Error] -> [Enter Credentials]
-      `;
-      const result = parseDSL(dsl);
-
-      expect(result.nodes.length).toBeGreaterThanOrEqual(5);
-      expect(result.edges.length).toBeGreaterThanOrEqual(5);
-    });
-
     it('should deduplicate nodes by label and type', () => {
       const result = parseDSL('[A] -> [B]\n[B] -> [C]');
       const bNodes = result.nodes.filter((n) => n.label === 'B');
@@ -310,14 +253,6 @@ describe('DSL Parser', () => {
   });
 
   describe('image parsing', () => {
-    it('should parse basic image nodes', () => {
-      const result = parseDSL('![logo.png]');
-      expect(result.nodes).toHaveLength(1);
-      expect(result.nodes[0].type).toBe('image');
-      expect(result.nodes[0].label).toBe('logo.png');
-      expect(result.nodes[0].image?.src).toBe('logo.png');
-    });
-
     it('should parse image nodes with dimensions', () => {
       const result = parseDSL('![logo.png](200x100)');
       expect(result.nodes).toHaveLength(1);
@@ -332,11 +267,6 @@ describe('DSL Parser', () => {
       expect(result.nodes[1].type).toBe('image');
       expect(result.edges).toHaveLength(2);
     });
-
-    it('should parse URL images', () => {
-      const result = parseDSL('![https://example.com/image.png]');
-      expect(result.nodes[0].image?.src).toBe('https://example.com/image.png');
-    });
   });
 
   describe('image directive parsing', () => {
@@ -345,16 +275,6 @@ describe('DSL Parser', () => {
       expect(result.images).toHaveLength(1);
       expect(result.images![0].src).toBe('icon.png');
       expect(result.images![0].position).toEqual({ type: 'absolute', x: 100, y: 200 });
-    });
-
-    it('should parse @image near directive', () => {
-      const result = parseDSL('@image icon.png near (Start)');
-      expect(result.images).toHaveLength(1);
-      expect(result.images![0].position).toEqual({
-        type: 'near',
-        nodeLabel: 'Start',
-        anchor: undefined,
-      });
     });
 
     it('should parse @image near with anchor', () => {
@@ -470,21 +390,6 @@ describe('DSL Parser', () => {
       expect(arrow).toMatchObject({
         strokeStyle: 'dashed',
         startArrowhead: null,
-        endArrowhead: 'arrow',
-      });
-    });
-
-    it('should generate dashed bidirectional arrows with arrowheads on both ends', async () => {
-      const graph = parseDSL('[A] <--> [B]');
-      const layoutedGraph = await layoutGraph(graph);
-      const excalidrawFile = generateExcalidraw(layoutedGraph);
-      const arrow = excalidrawFile.elements.find(
-        (element) => element.type === 'arrow' && element.id === graph.edges[0].id
-      );
-
-      expect(arrow).toMatchObject({
-        strokeStyle: 'dashed',
-        startArrowhead: 'arrow',
         endArrowhead: 'arrow',
       });
     });

@@ -44,7 +44,7 @@ describe('withDOMPolyfill', () => {
       if (originalNavigator) {
         Object.defineProperty(globalThis, 'navigator', originalNavigator);
       } else {
-        delete globalThis.navigator;
+        Reflect.deleteProperty(globalThis, 'navigator');
       }
     }
   });
