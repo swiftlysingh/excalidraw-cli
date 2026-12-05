@@ -121,47 +121,60 @@ describe('editable flowchart generation', () => {
   });
 
   it('draws elbow arrows and keeps edge labels in the space layout reserved', async () => {
-    // ELK used to reserve label space beside the C -> F edge, so the centered
-    // label landed on node E.
-    const dsl = [
-      ...'ABCDEF'.split('').map((id) => `[${id}]`),
-      '[A] -> [C]',
-      '[A] -> [D]',
-      '[B] -> "Test condition Test condition" -> [C]',
-      '[B] -> [E]',
-      '[B] -> "Test condition Test condition" -> [F]',
-      '[C] -> "Test condition" -> [D]',
-      '[C] -> [E]',
-      '[C] -> "Test condition" -> [F]',
-    ].join('\n');
-    const file = generateExcalidraw(await layoutGraph(parseDSL(dsl)));
-    const shapes = file.elements.filter((element) => element.type === 'rectangle');
+    const cases = [
+      {
+        // ELK used to reserve label space beside the C -> F edge, so the
+        // centered label landed on node E.
+        dsl: [
+          ...'ABCDEF'.split('').map((id) => `[${id}]`),
+          '[A] -> [C]',
+          '[A] -> [D]',
+          '[B] -> "Test condition Test condition" -> [C]',
+          '[B] -> [E]',
+          '[B] -> "Test condition Test condition" -> [F]',
+          '[C] -> "Test condition" -> [D]',
+          '[C] -> [E]',
+          '[C] -> "Test condition" -> [F]',
+        ].join('\n'),
+        labels: 4,
+      },
+      // ELK places self-loop labels beside the loop even when inline.
+      {
+        dsl: '[Start] -> [Check]\n[Check] -> "Try again" -> [Check]\n[Check] -> [Done]',
+        labels: 1,
+      },
+    ];
     const overlap = (a: Box, b: Box) =>
       a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
-    for (const arrow of file.elements) {
-      if (arrow.type !== 'arrow') continue;
-      expect(arrow).toMatchObject({ elbowed: true, roundness: null, fixedSegments: null });
-      expect(
-        arrow.points.every(
-          ([x, y], i) => i === 0 || x === arrow.points[i - 1][0] || y === arrow.points[i - 1][1]
-        )
-      ).toBe(true);
+    for (const { dsl, labels } of cases) {
+      const file = generateExcalidraw(await layoutGraph(parseDSL(dsl)));
+      const shapes = file.elements.filter((element) => element.type === 'rectangle');
 
-      const label = file.elements.find(
-        (element) => element.type === 'text' && element.containerId === arrow.id
-      );
-      if (!label || label.type !== 'text') continue;
-      expect(shapes.filter((shape) => overlap(label, shape))).toEqual([]);
-      // Excalidraw re-derives the label center from labelPosition on edit;
-      // ELK puts inline labels within a fraction of a pixel of the line.
-      const [px, py] = pointAlong(arrow.points, label.labelPosition!);
-      expect(label.x + label.width / 2).toBeCloseTo(arrow.x + px, 0);
-      expect(label.y + label.height / 2).toBeCloseTo(arrow.y + py, 0);
+      for (const arrow of file.elements) {
+        if (arrow.type !== 'arrow') continue;
+        expect(arrow).toMatchObject({ elbowed: true, roundness: null, fixedSegments: null });
+        expect(
+          arrow.points.every(
+            ([x, y], i) => i === 0 || x === arrow.points[i - 1][0] || y === arrow.points[i - 1][1]
+          )
+        ).toBe(true);
+
+        const label = file.elements.find(
+          (element) => element.type === 'text' && element.containerId === arrow.id
+        );
+        if (!label || label.type !== 'text') continue;
+        // Excalidraw re-derives the label center from labelPosition on edit;
+        // ELK puts inline labels within a fraction of a pixel of the line.
+        const [px, py] = pointAlong(arrow.points, label.labelPosition!);
+        expect(label.x + label.width / 2).toBeCloseTo(arrow.x + px, 0);
+        expect(label.y + label.height / 2).toBeCloseTo(arrow.y + py, 0);
+        expect(shapes.filter((shape) => overlap(label, shape))).toEqual([]);
+      }
+      expect(
+        file.elements.filter((element) => element.type === 'text' && element.labelPosition)
+      ).toHaveLength(labels);
     }
-    expect(
-      file.elements.filter((element) => element.type === 'text' && element.labelPosition)
-    ).toHaveLength(4);
   });
 
   it('binds only arrows that are emitted, and lists a self-loop once', async () => {

@@ -131,7 +131,7 @@ export interface ExcalidrawArrow extends ExcalidrawElementBase {
   endArrowhead: ExcalidrawArrowhead;
   elbowed: boolean;
   /** Elbow arrows only: segments the user pinned; null lets Excalidraw re-route */
-  fixedSegments?: null;
+  fixedSegments?: Array<{ start: [number, number]; end: [number, number]; index: number }> | null;
   startIsSpecial?: boolean | null;
   endIsSpecial?: boolean | null;
 }

@@ -30,60 +30,33 @@ interface FontMetrics {
 
 const fonts = new Map<string, FontMetrics | null>();
 
-function glyphLookup(cmap: Buffer): (codePoint: number) => number {
-  let format4 = -1;
-  let format12 = -1;
+/**
+ * Glyph id lookup from the cmap's format 12 subtable, which every bundled font
+ * has. Returns undefined otherwise, so callers fall back to estimated widths.
+ */
+function glyphLookup(cmap: Buffer): ((codePoint: number) => number) | undefined {
+  let table = -1;
   for (let i = 0; i < cmap.readUInt16BE(2); i++) {
     const platform = cmap.readUInt16BE(4 + i * 8);
     const offset = cmap.readUInt32BE(8 + i * 8);
-    if (platform !== 0 && platform !== 3) continue;
-    const format = cmap.readUInt16BE(offset);
-    if (format === 12) format12 = offset;
-    if (format === 4) format4 = offset;
+    if ((platform === 0 || platform === 3) && cmap.readUInt16BE(offset) === 12) table = offset;
   }
+  if (table < 0) return undefined;
 
-  if (format12 >= 0) {
-    const groups = cmap.readUInt32BE(format12 + 12);
-    return (codePoint) => {
-      let lo = 0;
-      let hi = groups - 1;
-      while (lo <= hi) {
-        const mid = (lo + hi) >> 1;
-        const at = format12 + 16 + mid * 12;
-        const start = cmap.readUInt32BE(at);
-        if (codePoint < start) hi = mid - 1;
-        else if (codePoint > cmap.readUInt32BE(at + 4)) lo = mid + 1;
-        else return cmap.readUInt32BE(at + 8) + codePoint - start;
-      }
-      return 0;
-    };
-  }
-
-  if (format4 >= 0) {
-    const segments = cmap.readUInt16BE(format4 + 6) / 2;
-    const ends = format4 + 14;
-    const starts = ends + segments * 2 + 2;
-    const deltas = starts + segments * 2;
-    const rangeOffsets = deltas + segments * 2;
-    return (codePoint) => {
-      if (codePoint > 0xffff) return 0;
-      for (let i = 0; i < segments; i++) {
-        if (codePoint > cmap.readUInt16BE(ends + i * 2)) continue;
-        const start = cmap.readUInt16BE(starts + i * 2);
-        if (codePoint < start) return 0;
-        const delta = cmap.readUInt16BE(deltas + i * 2);
-        const rangeOffset = cmap.readUInt16BE(rangeOffsets + i * 2);
-        if (rangeOffset === 0) return (codePoint + delta) & 0xffff;
-        const glyph = cmap.readUInt16BE(
-          rangeOffsets + i * 2 + rangeOffset + (codePoint - start) * 2
-        );
-        return glyph === 0 ? 0 : (glyph + delta) & 0xffff;
-      }
-      return 0;
-    };
-  }
-
-  return () => 0;
+  const groups = cmap.readUInt32BE(table + 12);
+  return (codePoint) => {
+    let lo = 0;
+    let hi = groups - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const at = table + 16 + mid * 12;
+      const start = cmap.readUInt32BE(at);
+      if (codePoint < start) hi = mid - 1;
+      else if (codePoint > cmap.readUInt32BE(at + 4)) lo = mid + 1;
+      else return cmap.readUInt32BE(at + 8) + codePoint - start;
+    }
+    return 0;
+  };
 }
 
 /** Read only the tables needed for advances; Excalifont alone is over 20 MB. */
@@ -109,10 +82,10 @@ function loadFont(file: string): FontMetrics | null {
       }
     }
     const [head, hhea, hmtx, cmap] = ['head', 'hhea', 'hmtx', 'cmap'].map((tag) => tables.get(tag));
-    if (!head || !hhea || !hmtx || !cmap) return null;
+    const glyphOf = cmap && glyphLookup(cmap);
+    if (!head || !hhea || !hmtx || !glyphOf) return null;
 
     const lastMetric = hhea.readUInt16BE(34) - 1;
-    const glyphOf = glyphLookup(cmap);
     return {
       unitsPerEm: head.readUInt16BE(18),
       advance(codePoint) {

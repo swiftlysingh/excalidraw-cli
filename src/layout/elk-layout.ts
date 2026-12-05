@@ -109,6 +109,33 @@ function getElkDirection(direction: LayoutOptions['direction']): string {
 }
 
 /**
+ * ELK places self-loop labels beside the loop even when labels are inline, but
+ * Excalidraw centers labels on the arrow. Move the interior segment nearest the
+ * label center onto it, so the arrow runs through the space ELK reserved.
+ * Segments attached to a node stay put, and labels already on the route
+ * (within 1px) leave it unchanged. Mutates the orthogonal `points`.
+ */
+function routeThroughLabel(points: Array<[number, number]>, x: number, y: number): void {
+  let nearest = { index: -1, distance: Infinity };
+  for (let i = 0; i < points.length - 1; i++) {
+    const [[ax, ay], [bx, by]] = [points[i], points[i + 1]];
+    // Closest point on an axis-aligned segment: clamp to its bounding box.
+    const px = Math.min(Math.max(x, Math.min(ax, bx)), Math.max(ax, bx));
+    const py = Math.min(Math.max(y, Math.min(ay, by)), Math.max(ay, by));
+    const distance = Math.hypot(px - x, py - y);
+    if (distance < nearest.distance) nearest = { index: i, distance };
+  }
+
+  const i = nearest.index;
+  if (nearest.distance <= 1 || i <= 0 || i >= points.length - 2) return;
+  if (points[i][0] === points[i + 1][0]) {
+    points[i][0] = points[i + 1][0] = x;
+  } else if (points[i][1] === points[i + 1][1]) {
+    points[i][1] = points[i + 1][1] = y;
+  }
+}
+
+/**
  * Layout a flowchart graph using ELK
  */
 export async function layoutGraph(graph: FlowchartGraph): Promise<LayoutedGraph> {
@@ -236,19 +263,21 @@ export async function layoutGraph(graph: FlowchartGraph): Promise<LayoutedGraph>
     }
 
     const label = elkEdge.labels?.[0];
+    let labelCenter: { x: number; y: number } | undefined;
+    if (section && label?.x !== undefined && label.y !== undefined) {
+      labelCenter = {
+        x: label.x + label.width / 2 + graph.options.padding,
+        y: label.y + label.height / 2 + graph.options.padding,
+      };
+      routeThroughLabel(points, labelCenter.x - sourcePoint.x, labelCenter.y - sourcePoint.y);
+    }
+
     layoutedEdges.push({
       ...originalEdge,
       points,
       sourcePoint,
       targetPoint,
-      ...(section &&
-        label?.x !== undefined &&
-        label.y !== undefined && {
-          labelCenter: {
-            x: label.x + label.width / 2 + graph.options.padding,
-            y: label.y + label.height / 2 + graph.options.padding,
-          },
-        }),
+      ...(labelCenter && { labelCenter }),
     });
   }
 

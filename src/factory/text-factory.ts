@@ -29,14 +29,16 @@ export function calculateTextDimensions(
   fontSize = DEFAULT_FONT_SIZE,
   fontFamily = DEFAULT_FONT_FAMILY
 ): { width: number; height: number } {
-  const lines = text.split('\n');
+  // Measure what Excalidraw renders: it normalizes line endings and expands tabs.
+  const normalized = text.replace(/\r?\n|\r/g, '\n').replace(/\t/g, '        ');
+  const lines = normalized.split('\n');
   const lineCount = lines.length;
   const maxLineLength = Math.max(...lines.map((l) => l.length));
   const lineHeight = fontSize * DEFAULT_LINE_HEIGHT;
 
   return {
     // Fall back to an average character width if the bundled font is missing.
-    width: measureTextWidth(text, fontSize, fontFamily) ?? maxLineLength * fontSize * 0.6,
+    width: measureTextWidth(normalized, fontSize, fontFamily) ?? maxLineLength * fontSize * 0.6,
     height: lineCount * lineHeight,
   };
 }
