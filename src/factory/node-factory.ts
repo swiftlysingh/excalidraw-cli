@@ -35,13 +35,15 @@ function mapStyle(style?: NodeStyle): Partial<ExcalidrawRectangle> {
  */
 export function createRectangle(
   node: LayoutedNode,
-  boundElements?: ExcalidrawBoundElement[]
+  boundElements?: ExcalidrawBoundElement[],
+  index?: string
 ): ExcalidrawRectangle {
   const styleProps = mapStyle(node.style);
 
   return {
     ...createBaseElement('rectangle', node.x, node.y, node.width, node.height, {
       id: node.id,
+      index,
       roundness: { type: 3 }, // Adaptive roundness
       boundElements: boundElements || null,
       ...styleProps,
@@ -55,13 +57,15 @@ export function createRectangle(
  */
 export function createDiamond(
   node: LayoutedNode,
-  boundElements?: ExcalidrawBoundElement[]
+  boundElements?: ExcalidrawBoundElement[],
+  index?: string
 ): ExcalidrawDiamond {
   const styleProps = mapStyle(node.style);
 
   return {
     ...createBaseElement('diamond', node.x, node.y, node.width, node.height, {
       id: node.id,
+      index,
       roundness: { type: 2 }, // Proportional roundness
       boundElements: boundElements || null,
       ...styleProps,
@@ -75,13 +79,15 @@ export function createDiamond(
  */
 export function createEllipse(
   node: LayoutedNode,
-  boundElements?: ExcalidrawBoundElement[]
+  boundElements?: ExcalidrawBoundElement[],
+  index?: string
 ): ExcalidrawEllipse {
   const styleProps = mapStyle(node.style);
 
   return {
     ...createBaseElement('ellipse', node.x, node.y, node.width, node.height, {
       id: node.id,
+      index,
       roundness: null, // Ellipses don't use roundness
       boundElements: boundElements || null,
       ...styleProps,
@@ -95,18 +101,19 @@ export function createEllipse(
  */
 export function createNode(
   node: LayoutedNode,
-  boundElements?: ExcalidrawBoundElement[]
+  boundElements?: ExcalidrawBoundElement[],
+  index?: string
 ): ExcalidrawRectangle | ExcalidrawDiamond | ExcalidrawEllipse {
   switch (node.type) {
     case 'diamond':
-      return createDiamond(node, boundElements);
+      return createDiamond(node, boundElements, index);
     case 'ellipse':
-      return createEllipse(node, boundElements);
+      return createEllipse(node, boundElements, index);
     case 'database':
       // Database is rendered as rectangle with special styling
-      return createRectangle(node, boundElements);
+      return createRectangle(node, boundElements, index);
     case 'rectangle':
     default:
-      return createRectangle(node, boundElements);
+      return createRectangle(node, boundElements, index);
   }
 }

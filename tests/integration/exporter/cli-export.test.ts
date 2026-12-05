@@ -12,6 +12,7 @@ import { readFileSync, existsSync, unlinkSync, writeFileSync, mkdirSync } from '
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { createMinimalFile } from '../../helpers/fixtures.js';
+import type { ExcalidrawFile } from '../../../src/index.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = join(__dirname, '..', '..', '..');
@@ -96,17 +97,27 @@ describe('CLI export command', () => {
       expect(svgContent).toContain('<svg');
     }, 60000);
 
-    it('should export existing .excalidraw to PNG', () => {
-      const inputFile = tmpFile('export-test-png.excalidraw');
-      writeFileSync(inputFile, JSON.stringify(createMinimalFile()), 'utf-8');
+    it('exports bound shape labels to PNG with -f', () => {
+      const inputFile = tmpFile('bound-label.excalidraw');
+      const pngFile = tmpFile('bound-label.png');
+      const bareInput = tmpFile('bare-shape.excalidraw');
+      const barePng = tmpFile('bare-shape.png');
 
-      const pngFile = tmpFile('export-test-png.png');
+      runCLI(['create', '--inline', '[Editable label]', '-o', inputFile]);
+      const scene: ExcalidrawFile = JSON.parse(readFileSync(inputFile, 'utf-8'));
+      const elements = scene.elements
+        .filter((element) => element.type !== 'text')
+        .map((element) => ({ ...element, boundElements: null }));
+      writeFileSync(bareInput, JSON.stringify({ ...scene, elements }));
 
-      runCLI(['convert', inputFile, '--format', 'png', '-o', pngFile]);
+      runCLI(['convert', inputFile, '-f', 'png', '-o', pngFile]);
+      runCLI(['convert', bareInput, '-f', 'png', '-o', barePng]);
 
-      expect(existsSync(pngFile)).toBe(true);
-      const pngData = readFileSync(pngFile);
-      expect(pngData.subarray(0, 4).equals(PNG_MAGIC)).toBe(true);
+      const png = readFileSync(pngFile);
+      const bare = readFileSync(barePng);
+      expect(png.subarray(0, 4)).toEqual(PNG_MAGIC);
+      expect(png.subarray(16, 24)).toEqual(bare.subarray(16, 24));
+      expect(png.equals(bare)).toBe(false);
     }, 60000);
 
     it('should auto-name output file from input when -o not provided', () => {
@@ -171,6 +182,27 @@ describe('CLI export command', () => {
 
       expect(stderr).toContain('--format must be "png" or "svg"');
     }, 60000);
+
+    it.each([
+      ['padding', '10px'],
+      ['padding', '1.5'],
+      ['padding', ''],
+      ['padding', '9007199254740992'],
+      ['scale', '2foo'],
+      ['scale', 'Infinity'],
+      ['scale', ''],
+      ['scale', '0'],
+    ])('rejects invalid --%s value %j', (option, value) => {
+      const inputFile = tmpFile('bad-numeric-option.excalidraw');
+      writeFileSync(inputFile, JSON.stringify(createMinimalFile()), 'utf-8');
+
+      const { stderr } = runCLI(
+        ['convert', inputFile, '-f', 'png', `--${option}`, value],
+        { expectError: true }
+      );
+
+      expect(stderr).toContain(`--${option} must be`);
+    });
 
     it('should fail when input file does not exist', () => {
       const { stderr } = runCLI(

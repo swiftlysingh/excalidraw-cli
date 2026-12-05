@@ -201,7 +201,7 @@ Export an existing `.excalidraw` file. `--format` is required.
 
 | Flag | Meaning |
 |------|---------|
-| `--format <format>` | Required. `png` or `svg`. |
+| `-f, --format <format>` | Required. `png` or `svg`. |
 | `-o, --output <file>` | Output path. Default swaps the input extension. |
 | `--export-background` | Include background. Default on. |
 | `--no-export-background` | Exclude background. |

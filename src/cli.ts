@@ -89,8 +89,8 @@ program
       }
 
       if (options.verbose) {
-        console.log(`Input format: ${format}`);
-        console.log(`Input length: ${input.length} characters`);
+        console.error(`Input format: ${format}`);
+        console.error(`Input length: ${input.length} characters`);
       }
 
       if (!['dsl', 'json', 'dot'].includes(format)) {
@@ -127,15 +127,15 @@ program
       }
 
       if (options.verbose) {
-        console.log(`Parsed ${graph.nodes.length} nodes and ${graph.edges.length} edges`);
-        console.log(`Layout direction: ${graph.options.direction}`);
+        console.error(`Parsed ${graph.nodes.length} nodes and ${graph.edges.length} edges`);
+        console.error(`Layout direction: ${graph.options.direction}`);
       }
 
       // Layout the graph
       const layoutedGraph = await layoutGraph(graph);
 
       if (options.verbose) {
-        console.log(`Layout complete. Canvas size: ${layoutedGraph.width}x${layoutedGraph.height}`);
+        console.error(`Layout complete. Canvas size: ${layoutedGraph.width}x${layoutedGraph.height}`);
       }
 
       // Generate Excalidraw file
@@ -220,7 +220,7 @@ program
   .command('convert')
   .description('Convert an existing .excalidraw file to PNG or SVG')
   .argument('<input>', 'Input .excalidraw file path')
-  .requiredOption('--format <format>', 'Export format: png or svg')
+  .requiredOption('-f, --format <format>', 'Export format: png or svg')
   .option('-o, --output <file>', 'Output file path (default: input file with swapped extension)')
   .option('--export-background', 'Include background in export (default: true)')
   .option('--no-export-background', 'Exclude background from export')
@@ -248,14 +248,14 @@ program
         console.log(`Files: ${Object.keys(excalidrawFile.files || {}).length}`);
       }
 
-      const padding = parseInt(options.padding, 10);
-      if (Number.isNaN(padding) || padding < 0) {
+      const padding = Number(options.padding);
+      if (options.padding.trim() === '' || !Number.isSafeInteger(padding) || padding < 0) {
         console.error('Error: --padding must be a non-negative integer');
         process.exit(1);
       }
 
-      const scale = parseFloat(options.scale);
-      if (Number.isNaN(scale) || scale <= 0) {
+      const scale = Number(options.scale);
+      if (!Number.isFinite(scale) || scale <= 0) {
         console.error('Error: --scale must be a positive number');
         process.exit(1);
       }

@@ -19,6 +19,7 @@ import type {
   DecorationAnchor,
 } from '../types/dsl.js';
 import { getImageDimensions } from '../factory/image-factory.js';
+import { calculateTextDimensions } from '../factory/text-factory.js';
 
 // ELK types
 interface ElkNode {
@@ -34,7 +35,7 @@ interface ElkEdge {
   id: string;
   sources: string[];
   targets: string[];
-  labels?: Array<{ text: string }>;
+  labels?: Array<{ text: string; width: number; height: number }>;
   sections?: Array<{
     startPoint: { x: number; y: number };
     endPoint: { x: number; y: number };
@@ -58,23 +59,24 @@ function calculateNodeDimensions(node: GraphNode): { width: number; height: numb
     return getImageDimensions(node.image.src, node.image.width, node.image.height);
   }
 
-  const lines = node.label.split('\n');
-  const maxLineLength = Math.max(...lines.map((l) => l.length));
-  const lineCount = lines.length;
+  const label = calculateTextDimensions(node.label, node.style?.fontSize);
+  let width = label.width + 40;
+  let height = label.height + 30;
 
-  // Base character width (approximate)
-  const charWidth = 10;
-  const lineHeight = 25;
-  const paddingX = 40;
-  const paddingY = 30;
-
-  let width = maxLineLength * charWidth + paddingX;
-  let height = lineCount * lineHeight + paddingY;
+  // Excalidraw shrinks bound text inside ellipses (1/sqrt(2)) and diamonds (1/2)
+  // minus 10px padding; size containers so bound labels fit without wrapping.
+  if (node.type === 'ellipse') {
+    width = Math.max(width, Math.ceil((Math.ceil(label.width) + 20) * Math.SQRT2));
+    height = Math.max(height, Math.ceil((Math.ceil(label.height) + 20) * Math.SQRT2));
+  } else if (node.type === 'diamond') {
+    width = Math.max(width, 2 * (Math.ceil(label.width) + 20), 140);
+    height = Math.max(height, 2 * (Math.ceil(label.height) + 20), 100);
+  }
 
   // Minimum dimensions based on node type
   const minDimensions: Record<string, { width: number; height: number }> = {
     rectangle: { width: 100, height: 60 },
-    diamond: { width: 120, height: 80 },
+    diamond: { width: 140, height: 100 },
     ellipse: { width: 100, height: 60 },
     database: { width: 100, height: 70 },
   };
@@ -82,12 +84,6 @@ function calculateNodeDimensions(node: GraphNode): { width: number; height: numb
   const min = minDimensions[node.type] || minDimensions.rectangle;
   width = Math.max(width, min.width);
   height = Math.max(height, min.height);
-
-  // Diamonds need extra space for the rotated shape
-  if (node.type === 'diamond') {
-    width = Math.max(width * 1.4, 140);
-    height = Math.max(height * 1.4, 100);
-  }
 
   return { width, height };
 }
@@ -137,7 +133,7 @@ export async function layoutGraph(graph: FlowchartGraph): Promise<LayoutedGraph>
       id: edge.id,
       sources: [edge.source],
       targets: [edge.target],
-      labels: edge.label ? [{ text: edge.label }] : undefined,
+      labels: edge.label ? [{ text: edge.label, ...calculateTextDimensions(edge.label) }] : undefined,
     })),
   };
 

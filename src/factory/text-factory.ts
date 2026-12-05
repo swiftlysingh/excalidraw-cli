@@ -4,7 +4,6 @@
  * Creates Excalidraw text elements for labels.
  */
 
-import { nanoid } from 'nanoid';
 import { createBaseElement } from './element-factory.js';
 import type {
   ExcalidrawText,
@@ -23,9 +22,9 @@ const DEFAULT_LINE_HEIGHT = 1.25;
 /**
  * Calculate text dimensions
  */
-function calculateTextDimensions(
+export function calculateTextDimensions(
   text: string,
-  fontSize: number
+  fontSize = DEFAULT_FONT_SIZE
 ): { width: number; height: number } {
   const lines = text.split('\n');
   const lineCount = lines.length;
@@ -41,6 +40,16 @@ function calculateTextDimensions(
   };
 }
 
+interface TextOptions {
+  id?: string;
+  index?: string;
+  fontSize?: number;
+  fontFamily?: number;
+  textAlign?: ExcalidrawTextAlign;
+  verticalAlign?: ExcalidrawVerticalAlign;
+  strokeColor?: string;
+}
+
 /**
  * Create a standalone text element
  */
@@ -48,21 +57,15 @@ export function createText(
   text: string,
   x: number,
   y: number,
-  options?: {
-    id?: string;
-    fontSize?: number;
-    fontFamily?: number;
-    textAlign?: ExcalidrawTextAlign;
-    verticalAlign?: ExcalidrawVerticalAlign;
-    strokeColor?: string;
-  }
+  options?: TextOptions
 ): ExcalidrawText {
   const fontSize = options?.fontSize ?? DEFAULT_FONT_SIZE;
   const dims = calculateTextDimensions(text, fontSize);
 
   return {
     ...createBaseElement('text', x, y, dims.width, dims.height, {
-      id: options?.id || nanoid(21),
+      id: options?.id,
+      index: options?.index,
       roundness: null,
       strokeColor: options?.strokeColor,
     }),
@@ -87,67 +90,28 @@ export function createBoundText(
   containerId: string,
   centerX: number,
   centerY: number,
-  options?: {
-    id?: string;
-    fontSize?: number;
-    fontFamily?: number;
-    textAlign?: ExcalidrawTextAlign;
-    verticalAlign?: ExcalidrawVerticalAlign;
-    strokeColor?: string;
-  }
+  options?: TextOptions
 ): ExcalidrawText {
-  const fontSize = options?.fontSize ?? DEFAULT_FONT_SIZE;
-  const dims = calculateTextDimensions(text, fontSize);
-
-  // Center text on the given coordinates
-  const x = centerX - dims.width / 2;
-  const y = centerY - dims.height / 2;
-
-  return {
-    ...createBaseElement('text', x, y, dims.width, dims.height, {
-      id: options?.id || nanoid(21),
-      roundness: null,
-      strokeColor: options?.strokeColor,
-    }),
-    type: 'text',
-    text,
-    fontSize,
-    fontFamily: options?.fontFamily ?? DEFAULT_FONT_FAMILY,
-    textAlign: options?.textAlign ?? 'center',
-    verticalAlign: options?.verticalAlign ?? 'middle',
-    containerId,
-    originalText: text,
-    autoResize: true,
-    lineHeight: DEFAULT_LINE_HEIGHT,
-  } as ExcalidrawText;
+  const element = createText(text, centerX, centerY, options);
+  element.x -= element.width / 2;
+  element.y -= element.height / 2;
+  element.containerId = containerId;
+  return element;
 }
 
 /**
  * Create a text label for a node (centered inside the shape)
  */
-export function createNodeLabel(node: LayoutedNode, options?: { fontSize?: number }): ExcalidrawText {
-  const fontSize = options?.fontSize ?? DEFAULT_FONT_SIZE;
-  const dims = calculateTextDimensions(node.label, fontSize);
-
-  // Center text inside the node
-  const x = node.x + (node.width - dims.width) / 2;
-  const y = node.y + (node.height - dims.height) / 2;
-
-  return {
-    ...createBaseElement('text', x, y, dims.width, dims.height, {
-      roundness: null,
-    }),
-    type: 'text',
-    text: node.label,
-    fontSize,
-    fontFamily: DEFAULT_FONT_FAMILY,
-    textAlign: 'center',
-    verticalAlign: 'middle',
-    containerId: null, // Standalone text, positioned over the shape
-    originalText: node.label,
-    autoResize: true,
-    lineHeight: DEFAULT_LINE_HEIGHT,
-  } as ExcalidrawText;
+export function createNodeLabel(
+  node: LayoutedNode,
+  options?: Pick<TextOptions, 'fontSize' | 'index' | 'id'>
+): ExcalidrawText {
+  return createBoundText(node.label, node.id, node.x + node.width / 2, node.y + node.height / 2, {
+    id: options?.id ?? `text-${node.id}`,
+    index: options?.index,
+    fontSize: options?.fontSize ?? node.style?.fontSize,
+    fontFamily: node.style?.fontFamily,
+  });
 }
 
 /**
@@ -159,11 +123,8 @@ export function createEdgeLabel(
   startX: number,
   startY: number,
   arrowId: string,
-  options?: { fontSize?: number; id?: string }
+  options?: Pick<TextOptions, 'fontSize' | 'id' | 'index'>
 ): ExcalidrawText {
-  const fontSize = options?.fontSize ?? DEFAULT_FONT_SIZE;
-  const dims = calculateTextDimensions(label, fontSize);
-
   // Find midpoint of the arrow path
   let midX = 0;
   let midY = 0;
@@ -182,24 +143,5 @@ export function createEdgeLabel(
     midY = startY;
   }
 
-  // Position text centered at midpoint
-  const x = midX - dims.width / 2;
-  const y = midY - dims.height / 2;
-
-  return {
-    ...createBaseElement('text', x, y, dims.width, dims.height, {
-      id: options?.id,
-      roundness: null,
-    }),
-    type: 'text',
-    text: label,
-    fontSize,
-    fontFamily: DEFAULT_FONT_FAMILY,
-    textAlign: 'center',
-    verticalAlign: 'middle',
-    containerId: arrowId, // Bound to the arrow
-    originalText: label,
-    autoResize: true,
-    lineHeight: DEFAULT_LINE_HEIGHT,
-  } as ExcalidrawText;
+  return createBoundText(label, arrowId, midX, midY, options);
 }

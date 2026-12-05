@@ -5,7 +5,7 @@
  */
 
 import { createBaseElement } from './element-factory.js';
-import { calculateStartBinding, calculateEndBinding } from '../layout/arrow-router.js';
+import { calculateBindingPoint } from '../layout/arrow-router.js';
 import type {
   ExcalidrawArrow,
   ExcalidrawArrowBinding,
@@ -36,13 +36,10 @@ export function createArrow(
   edge: LayoutedEdge,
   sourceNode: LayoutedNode,
   targetNode: LayoutedNode,
-  boundElements?: ExcalidrawBoundElement[]
+  boundElements?: ExcalidrawBoundElement[],
+  index?: string
 ): ExcalidrawArrow {
   const styleProps = mapEdgeStyle(edge.style);
-
-  // Calculate bindings
-  const startBindingInfo = calculateStartBinding(sourceNode, targetNode);
-  const endBindingInfo = calculateEndBinding(sourceNode, targetNode);
 
   // Use the source point as arrow position
   const x = edge.sourcePoint.x;
@@ -66,6 +63,7 @@ export function createArrow(
   return {
     ...createBaseElement('arrow', x, y, width, height, {
       id: edge.id,
+      index,
       roundness: { type: 2 }, // Proportional roundness for smooth curves
       boundElements: boundElements || null,
       ...styleProps,
@@ -73,8 +71,10 @@ export function createArrow(
     type: 'arrow',
     points: edge.points,
     lastCommittedPoint: null,
-    startBinding: startBindingInfo.binding,
-    endBinding: endBindingInfo.binding,
+    startBinding:
+      sourceNode.type === 'image' ? null : calculateBindingPoint(sourceNode, edge.sourcePoint),
+    endBinding:
+      targetNode.type === 'image' ? null : calculateBindingPoint(targetNode, edge.targetPoint),
     startArrowhead: styleProps.startArrowhead !== undefined ? styleProps.startArrowhead : null,
     endArrowhead: styleProps.endArrowhead !== undefined ? styleProps.endArrowhead : 'arrow',
     elbowed: false,

@@ -23,7 +23,10 @@ describe('edge label integration', () => {
     const raw = await createFlowchartFromDSL(String.raw`[Decision] -> 'team\'s choice' -> [Next]`);
     const file = JSON.parse(raw);
 
-    const text = file.elements.find((element: any) => element.type === 'text' && element.containerId);
+    const arrow = file.elements.find((element: any) => element.type === 'arrow');
+    const text = file.elements.find(
+      (element: any) => element.type === 'text' && element.containerId === arrow?.id
+    );
     expect(text.text).toBe("team's choice");
   });
 });
