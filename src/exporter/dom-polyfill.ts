@@ -31,7 +31,9 @@ export function getExcalidrawAssetDir(): string {
 
   const require = createRequire(import.meta.url);
   const utilsEntry = require.resolve('@excalidraw/utils');
-  cachedAssetsDir = resolve(dirname(utilsEntry), 'assets');
+  // Fonts ship only in dist/prod. The "development" export condition (vitest,
+  // node --conditions=development) resolves the entry to dist/dev instead.
+  cachedAssetsDir = resolve(dirname(utilsEntry), '..', 'prod', 'assets');
   return cachedAssetsDir;
 }
 

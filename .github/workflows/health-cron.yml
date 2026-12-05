@@ -25,6 +25,7 @@ jobs:
       - run: npm run build
       - run: npm run test:run
       - run: npm audit --omit=dev --audit-level=high
+        if: '!cancelled()'
       - name: Check public URLs
         if: '!cancelled()'
         run: |

@@ -5,6 +5,8 @@
  */
 
 import { createBaseElement } from './element-factory.js';
+import { measureTextWidth } from './font-metrics.js';
+import { pathFractionAt } from '../layout/arrow-router.js';
 import type {
   ExcalidrawText,
   ExcalidrawTextAlign,
@@ -24,18 +26,19 @@ const DEFAULT_LINE_HEIGHT = 1.25;
  */
 export function calculateTextDimensions(
   text: string,
-  fontSize = DEFAULT_FONT_SIZE
+  fontSize = DEFAULT_FONT_SIZE,
+  fontFamily = DEFAULT_FONT_FAMILY
 ): { width: number; height: number } {
-  const lines = text.split('\n');
+  // Measure what Excalidraw renders: it normalizes line endings and expands tabs.
+  const normalized = text.replace(/\r?\n|\r/g, '\n').replace(/\t/g, '        ');
+  const lines = normalized.split('\n');
   const lineCount = lines.length;
   const maxLineLength = Math.max(...lines.map((l) => l.length));
-
-  // Approximate character width (varies by font)
-  const charWidth = fontSize * 0.6;
   const lineHeight = fontSize * DEFAULT_LINE_HEIGHT;
 
   return {
-    width: maxLineLength * charWidth,
+    // Fall back to an average character width if the bundled font is missing.
+    width: measureTextWidth(normalized, fontSize, fontFamily) ?? maxLineLength * fontSize * 0.6,
     height: lineCount * lineHeight,
   };
 }
@@ -60,7 +63,8 @@ export function createText(
   options?: TextOptions
 ): ExcalidrawText {
   const fontSize = options?.fontSize ?? DEFAULT_FONT_SIZE;
-  const dims = calculateTextDimensions(text, fontSize);
+  const fontFamily = options?.fontFamily ?? DEFAULT_FONT_FAMILY;
+  const dims = calculateTextDimensions(text, fontSize, fontFamily);
 
   return {
     ...createBaseElement('text', x, y, dims.width, dims.height, {
@@ -72,7 +76,7 @@ export function createText(
     type: 'text',
     text,
     fontSize,
-    fontFamily: options?.fontFamily ?? DEFAULT_FONT_FAMILY,
+    fontFamily,
     textAlign: options?.textAlign ?? 'center',
     verticalAlign: options?.verticalAlign ?? 'middle',
     containerId: null,
@@ -115,7 +119,8 @@ export function createNodeLabel(
 }
 
 /**
- * Create a text label for an edge (positioned at midpoint)
+ * Create a text label for an edge, at `center` when layout reserved a spot
+ * for it, otherwise at the arrow's midpoint
  */
 export function createEdgeLabel(
   label: string,
@@ -123,8 +128,20 @@ export function createEdgeLabel(
   startX: number,
   startY: number,
   arrowId: string,
-  options?: Pick<TextOptions, 'fontSize' | 'id' | 'index'>
+  options?: Pick<TextOptions, 'fontSize' | 'id' | 'index'> & {
+    center?: { x: number; y: number };
+  }
 ): ExcalidrawText {
+  if (options?.center) {
+    const { center, ...textOptions } = options;
+    const element = createBoundText(label, arrowId, center.x, center.y, textOptions);
+    // Without labelPosition Excalidraw re-centers the label on the arrow's
+    // middle point or segment on first edit, away from the reserved space.
+    element.labelPosition =
+      pathFractionAt(points, { x: center.x - startX, y: center.y - startY }) ?? null;
+    return element;
+  }
+
   // Find midpoint of the arrow path
   let midX = 0;
   let midY = 0;

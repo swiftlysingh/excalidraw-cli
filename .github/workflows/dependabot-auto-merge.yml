@@ -1,6 +1,8 @@
 name: Dependabot auto-merge
 
-on: pull_request_target
+# GitHub's documented Dependabot pattern. Dependabot-triggered pull_request
+# runs may raise GITHUB_TOKEN permissions; pull_request_target never started here.
+on: pull_request
 
 permissions:
   contents: write

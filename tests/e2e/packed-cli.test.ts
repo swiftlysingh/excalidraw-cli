@@ -234,6 +234,13 @@ describe('packed CLI', () => {
     run(['convert', 'dsl.excalidraw', '--format', 'png', '--dark', '-o', 'dsl-dark.png']);
     const darkPng = readFileSync(join(work, 'dsl-dark.png'));
     expect(darkPng.subarray(0, 4).equals(PNG_MAGIC)).toBe(true);
-    expect(pngSize(darkPng)).toEqual(svgSize(darkSvg));
+    // Font-measured text gives fractional SVG sizes. PNG export rounds the
+    // width and scales the height to match.
+    const darkSize = svgSize(darkSvg);
+    const width = Math.round(darkSize.width);
+    expect(pngSize(darkPng)).toEqual({
+      width,
+      height: Math.round((darkSize.height * width) / darkSize.width),
+    });
   }, 120000);
 });

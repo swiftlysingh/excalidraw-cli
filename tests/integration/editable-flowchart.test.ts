@@ -10,11 +10,38 @@ import {
 } from '../../src/index.js';
 import type { ExcalidrawFile } from '../../src/index.js';
 import { createBaseElement, resetIndexCounter } from '../../src/factory/index.js';
+import { calculateTextDimensions } from '../../src/factory/text-factory.js';
+
+type Box = { x: number; y: number; width: number; height: number };
+
+/** Point at an arc-length fraction along a polyline, as Excalidraw places arrow labels. */
+function pointAlong(points: Array<[number, number]>, fraction: number): [number, number] {
+  const lengths = points
+    .slice(1)
+    .map(([x, y], i) => Math.hypot(x - points[i][0], y - points[i][1]));
+  let remaining = fraction * lengths.reduce((sum, length) => sum + length, 0);
+  for (let i = 0; i < lengths.length; i++) {
+    if (remaining <= lengths[i] || i === lengths.length - 1) {
+      const t = lengths[i] ? remaining / lengths[i] : 0;
+      return [
+        points[i][0] + t * (points[i + 1][0] - points[i][0]),
+        points[i][1] + t * (points[i + 1][1] - points[i][1]),
+      ];
+    }
+    remaining -= lengths[i];
+  }
+  return points[0];
+}
 
 describe('editable flowchart generation', () => {
   it('fits and binds styled multiline labels alongside arrow bindings', async () => {
     const label = 'This label has more than thirty characters\nand a second line';
-    const style = { fontSize: 28, fontFamily: 3, strokeColor: '#b42318', backgroundColor: '#b42318' };
+    const style = {
+      fontSize: 28,
+      fontFamily: 3,
+      strokeColor: '#b42318',
+      backgroundColor: '#b42318',
+    };
     const file: ExcalidrawFile = JSON.parse(
       await createFlowchartFromJSON({
         nodes: [
@@ -78,6 +105,98 @@ describe('editable flowchart generation', () => {
     );
   });
 
+  it('measures labels with the bundled font so wide glyphs fit without wrapping', async () => {
+    const file: ExcalidrawFile = JSON.parse(
+      await createFlowchartFromJSON({
+        nodes: [{ id: 'w', label: 'W'.repeat(30), type: 'diamond', style: { fontSize: 28 } }],
+        edges: [],
+      })
+    );
+    const diamond = file.elements.find((element) => element.id === 'w')!;
+    const text = file.elements.find((element) => element.type === 'text')!;
+
+    // Excalifont "W" is about 0.79em; a flat 0.6em estimate gave 504px and the
+    // label wrapped once Excalidraw measured it.
+    expect(text.width).toBeGreaterThan(650);
+    expect(Math.round(diamond.width / 2) - 10).toBeGreaterThanOrEqual(text.width);
+    // Browsers draw a letter plus combining accent as the precomposed glyph.
+    expect(calculateTextDimensions('Ύ'.repeat(12))).toEqual(
+      calculateTextDimensions('Ύ'.repeat(12))
+    );
+  });
+
+  it('draws elbow arrows and keeps edge labels in the space layout reserved', async () => {
+    const cases = [
+      {
+        // ELK used to reserve label space beside the C -> F edge, so the
+        // centered label landed on node E.
+        dsl: [
+          ...'ABCDEF'.split('').map((id) => `[${id}]`),
+          '[A] -> [C]',
+          '[A] -> [D]',
+          '[B] -> "Test condition Test condition" -> [C]',
+          '[B] -> [E]',
+          '[B] -> "Test condition Test condition" -> [F]',
+          '[C] -> "Test condition" -> [D]',
+          '[C] -> [E]',
+          '[C] -> "Test condition" -> [F]',
+        ].join('\n'),
+        labels: 4,
+      },
+      // ELK places self-loop labels beside the loop even when inline.
+      {
+        dsl: '[Start] -> [Check]\n[Check] -> "Try again" -> [Check]\n[Check] -> [Done]',
+        labels: 1,
+      },
+    ];
+    const overlap = (a: Box, b: Box) =>
+      a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+
+    for (const { dsl, labels } of cases) {
+      const file = generateExcalidraw(await layoutGraph(parseDSL(dsl)));
+      const shapes = file.elements.filter((element) => element.type === 'rectangle');
+
+      for (const arrow of file.elements) {
+        if (arrow.type !== 'arrow') continue;
+        expect(arrow).toMatchObject({ elbowed: true, roundness: null, fixedSegments: null });
+        expect(
+          arrow.points.every(
+            ([x, y], i) => i === 0 || x === arrow.points[i - 1][0] || y === arrow.points[i - 1][1]
+          )
+        ).toBe(true);
+
+        const label = file.elements.find(
+          (element) => element.type === 'text' && element.containerId === arrow.id
+        );
+        if (!label || label.type !== 'text') continue;
+        // Excalidraw re-derives the label center from labelPosition on edit;
+        // ELK puts inline labels within a fraction of a pixel of the line.
+        const [px, py] = pointAlong(arrow.points, label.labelPosition!);
+        expect(label.x + label.width / 2).toBeCloseTo(arrow.x + px, 0);
+        expect(label.y + label.height / 2).toBeCloseTo(arrow.y + py, 0);
+        expect(shapes.filter((shape) => overlap(label, shape))).toEqual([]);
+      }
+      expect(
+        file.elements.filter((element) => element.type === 'text' && element.labelPosition)
+      ).toHaveLength(labels);
+    }
+  });
+
+  it('binds only arrows that are emitted, and lists a self-loop once', async () => {
+    const layout = await layoutGraph(parseDSL('[A] -> [A]\n[A] -> [B]'));
+    layout.edges.push({ ...layout.edges[1], id: 'ghost', target: 'missing' });
+    const file = generateExcalidraw(layout);
+    const a = file.elements.find(
+      (element) => element.type === 'rectangle' && element.id === layout.nodes[0].id
+    )!;
+
+    expect(a.boundElements!.map((bound) => bound.id)).toEqual([
+      layout.edges[0].id,
+      layout.edges[1].id,
+      expect.stringMatching(/^text-/),
+    ]);
+  });
+
   it('keeps DOT label color readable when node color matches fillcolor', async () => {
     const file: ExcalidrawFile = JSON.parse(
       await createFlowchartFromDOT('digraph { a [color=red, fillcolor=red, style=filled]; }')
@@ -112,12 +231,15 @@ describe('editable flowchart generation', () => {
     expect(createBaseElement('rectangle', 0, 0, 1, 1).index).toBe('a1');
   });
 
-  it('binds each arrow to its routed ELK endpoints and skips image bindings', async () => {
+  it('binds each arrow to its routed ELK endpoints, including image nodes', async () => {
     const layout = await layoutGraph(
-      parseDSL('[A] -> [B]\n[A] -> [C]\n[A] -> ![assets/up.png](40x40) -> [D]')
+      parseDSL(
+        '[A] -> [B]\n[A] -> [C]\n[A] -> ![assets/up.png](40x40) -> [D]\n[D] -> ![assets/missing.png](40x40)'
+      )
     );
     const file = generateExcalidraw(layout);
     const image = file.elements.find((element) => element.type === 'image')!;
+    const missing = layout.nodes.find((node) => node.type === 'image' && node.id !== image.id)!;
     const source = layout.nodes.find((node) => node.label === 'A')!;
     const fanOut = [];
 
@@ -131,7 +253,7 @@ describe('editable flowchart generation', () => {
         [edge.source, edge.sourcePoint, arrow.startBinding],
         [edge.target, edge.targetPoint, arrow.endBinding],
       ] as const) {
-        if (nodeId === image.id) {
+        if (nodeId === missing.id) {
           expect(binding).toBeNull();
           continue;
         }
@@ -144,7 +266,12 @@ describe('editable flowchart generation', () => {
       }
     }
 
-    expect(image.boundElements).toBeNull();
+    expect(image.boundElements).toEqual(
+      layout.edges
+        .filter((edge) => edge.source === image.id || edge.target === image.id)
+        .map((edge) => ({ id: edge.id, type: 'arrow' }))
+    );
+    expect(image.boundElements).toHaveLength(2);
     expect(new Set(fanOut).size).toBe(3);
   });
 

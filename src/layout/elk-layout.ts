@@ -35,7 +35,14 @@ interface ElkEdge {
   id: string;
   sources: string[];
   targets: string[];
-  labels?: Array<{ text: string; width: number; height: number }>;
+  labels?: Array<{
+    text: string;
+    width: number;
+    height: number;
+    x?: number;
+    y?: number;
+    layoutOptions?: Record<string, string>;
+  }>;
   sections?: Array<{
     startPoint: { x: number; y: number };
     endPoint: { x: number; y: number };
@@ -59,7 +66,7 @@ function calculateNodeDimensions(node: GraphNode): { width: number; height: numb
     return getImageDimensions(node.image.src, node.image.width, node.image.height);
   }
 
-  const label = calculateTextDimensions(node.label, node.style?.fontSize);
+  const label = calculateTextDimensions(node.label, node.style?.fontSize, node.style?.fontFamily);
   let width = label.width + 40;
   let height = label.height + 30;
 
@@ -102,6 +109,36 @@ function getElkDirection(direction: LayoutOptions['direction']): string {
 }
 
 /**
+ * ELK places self-loop labels beside the loop even when labels are inline, but
+ * Excalidraw centers labels on the arrow. Move the interior segment nearest the
+ * label center onto it, so the arrow runs through the space ELK reserved.
+ * The route stays unchanged when the label is already on it (within 1px), when
+ * the nearest segment is attached to a node, or when the label sits past the
+ * segment's ends, where moving it would still miss the label. Mutates the
+ * orthogonal `points`.
+ */
+function routeThroughLabel(points: Array<[number, number]>, x: number, y: number): void {
+  let nearest = { index: -1, distance: Infinity };
+  for (let i = 0; i < points.length - 1; i++) {
+    const [[ax, ay], [bx, by]] = [points[i], points[i + 1]];
+    // Closest point on an axis-aligned segment: clamp to its bounding box.
+    const px = Math.min(Math.max(x, Math.min(ax, bx)), Math.max(ax, bx));
+    const py = Math.min(Math.max(y, Math.min(ay, by)), Math.max(ay, by));
+    const distance = Math.hypot(px - x, py - y);
+    if (distance < nearest.distance) nearest = { index: i, distance };
+  }
+
+  const i = nearest.index;
+  if (nearest.distance <= 1 || i <= 0 || i >= points.length - 2) return;
+  const [[ax, ay], [bx, by]] = [points[i], points[i + 1]];
+  if (ax === bx && y >= Math.min(ay, by) && y <= Math.max(ay, by)) {
+    points[i][0] = points[i + 1][0] = x;
+  } else if (ay === by && x >= Math.min(ax, bx) && x <= Math.max(ax, bx)) {
+    points[i][1] = points[i + 1][1] = y;
+  }
+}
+
+/**
  * Layout a flowchart graph using ELK
  */
 export async function layoutGraph(graph: FlowchartGraph): Promise<LayoutedGraph> {
@@ -133,7 +170,17 @@ export async function layoutGraph(graph: FlowchartGraph): Promise<LayoutedGraph>
       id: edge.id,
       sources: [edge.source],
       targets: [edge.target],
-      labels: edge.label ? [{ text: edge.label, ...calculateTextDimensions(edge.label) }] : undefined,
+      // Excalidraw centers arrow labels on the line, so reserve the space there
+      // too; ELK otherwise places labels beside the edge.
+      labels: edge.label
+        ? [
+            {
+              text: edge.label,
+              ...calculateTextDimensions(edge.label),
+              layoutOptions: { 'elk.edgeLabels.inline': 'true' },
+            },
+          ]
+        : undefined,
     })),
   };
 
@@ -218,11 +265,22 @@ export async function layoutGraph(graph: FlowchartGraph): Promise<LayoutedGraph>
       }
     }
 
+    const label = elkEdge.labels?.[0];
+    let labelCenter: { x: number; y: number } | undefined;
+    if (section && label?.x !== undefined && label.y !== undefined) {
+      labelCenter = {
+        x: label.x + label.width / 2 + graph.options.padding,
+        y: label.y + label.height / 2 + graph.options.padding,
+      };
+      routeThroughLabel(points, labelCenter.x - sourcePoint.x, labelCenter.y - sourcePoint.y);
+    }
+
     layoutedEdges.push({
       ...originalEdge,
       points,
       sourcePoint,
       targetPoint,
+      ...(labelCenter && { labelCenter }),
     });
   }
 

@@ -114,6 +114,8 @@ export interface ExcalidrawText extends ExcalidrawElementBase {
   originalText: string;
   autoResize: boolean;
   lineHeight: number;
+  /** Arrow labels: arc-length fraction (0-1) along the arrow where the label sits */
+  labelPosition?: number | null;
 }
 
 /**
@@ -128,6 +130,10 @@ export interface ExcalidrawArrow extends ExcalidrawElementBase {
   startArrowhead: ExcalidrawArrowhead;
   endArrowhead: ExcalidrawArrowhead;
   elbowed: boolean;
+  /** Elbow arrows only: segments the user pinned; null lets Excalidraw re-route */
+  fixedSegments?: Array<{ start: [number, number]; end: [number, number]; index: number }> | null;
+  startIsSpecial?: boolean | null;
+  endIsSpecial?: boolean | null;
 }
 
 /**

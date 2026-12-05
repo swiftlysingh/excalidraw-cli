@@ -31,6 +31,33 @@ export function calculateBindingPoint(
 }
 
 /**
+ * Arc-length fraction (0-1) of the polyline point closest to `target`, which
+ * is how Excalidraw stores an arrow label's `labelPosition`. Exact on straight
+ * segments; rounded arrows measure along their curve, so it is close there.
+ */
+export function pathFractionAt(
+  points: Array<[number, number]>,
+  target: { x: number; y: number }
+): number | undefined {
+  let total = 0;
+  let closest = { distance: Infinity, length: 0 };
+  for (let i = 1; i < points.length; i++) {
+    const [ax, ay] = points[i - 1];
+    const dx = points[i][0] - ax;
+    const dy = points[i][1] - ay;
+    const length = Math.hypot(dx, dy);
+    const t =
+      length === 0
+        ? 0
+        : Math.max(0, Math.min(1, ((target.x - ax) * dx + (target.y - ay) * dy) / length ** 2));
+    const distance = Math.hypot(ax + t * dx - target.x, ay + t * dy - target.y);
+    if (distance < closest.distance) closest = { distance, length: total + t * length };
+    total += length;
+  }
+  return total > 0 ? closest.length / total : undefined;
+}
+
+/**
  * Find the best connection point on a node's edge for an arrow
  * coming from a given direction.
  */

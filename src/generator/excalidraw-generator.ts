@@ -116,26 +116,21 @@ export function generateExcalidraw(graph: LayoutedGraph): ExcalidrawFile {
     return id;
   }
 
-  // Calculate bound elements for each node (only for non-image nodes)
+  // Calculate bound elements for each node (shapes and images are both bindable)
   const nodeBoundElements = new Map<string, ExcalidrawBoundElement[]>();
+  // Image nodes whose file could not be loaded emit no element to bind to.
+  const missingImageNodes = new Set<string>();
 
   for (const edge of graph.edges) {
-    const sourceNode = nodeMap.get(edge.source);
-    const targetNode = nodeMap.get(edge.target);
+    // Edges with a missing endpoint emit no arrow (skipped below).
+    if (!nodeMap.has(edge.source) || !nodeMap.has(edge.target)) continue;
 
-    // Only bind arrows to shape nodes, not image nodes
-    if (sourceNode && sourceNode.type !== 'image') {
-      if (!nodeBoundElements.has(edge.source)) {
-        nodeBoundElements.set(edge.source, []);
+    // A Set lists a self-loop once.
+    for (const nodeId of new Set([edge.source, edge.target])) {
+      if (!nodeBoundElements.has(nodeId)) {
+        nodeBoundElements.set(nodeId, []);
       }
-      nodeBoundElements.get(edge.source)!.push({ id: edge.id, type: 'arrow' });
-    }
-
-    if (targetNode && targetNode.type !== 'image') {
-      if (!nodeBoundElements.has(edge.target)) {
-        nodeBoundElements.set(edge.target, []);
-      }
-      nodeBoundElements.get(edge.target)!.push({ id: edge.id, type: 'arrow' });
+      nodeBoundElements.get(nodeId)!.push({ id: edge.id, type: 'arrow' });
     }
   }
 
@@ -147,8 +142,15 @@ export function generateExcalidraw(graph: LayoutedGraph): ExcalidrawFile {
       const fileData = createFileData(node.image.src, fileId, graph.library);
       if (fileData) {
         files[fileId] = fileData;
-        const imageElement = createImageElement(node, fileId, nextIndex());
+        const imageElement = createImageElement(
+          node,
+          fileId,
+          nextIndex(),
+          nodeBoundElements.get(node.id)
+        );
         elements.push(imageElement);
+      } else {
+        missingImageNodes.add(node.id);
       }
     } else {
       const shapeIndex = nextIndex();
@@ -206,6 +208,8 @@ export function generateExcalidraw(graph: LayoutedGraph): ExcalidrawFile {
     const labelId = edge.label ? nextLabelId(edge.id) : undefined;
     const boundElements = labelId ? [{ id: labelId, type: 'text' as const }] : undefined;
     const arrowElement = createArrow(edge, sourceNode, targetNode, boundElements, nextIndex());
+    if (missingImageNodes.has(edge.source)) arrowElement.startBinding = null;
+    if (missingImageNodes.has(edge.target)) arrowElement.endBinding = null;
     elements.push(arrowElement);
 
     // Create text label for the edge if it has one
@@ -216,7 +220,7 @@ export function generateExcalidraw(graph: LayoutedGraph): ExcalidrawFile {
         edge.sourcePoint.x,
         edge.sourcePoint.y,
         edge.id,
-        { id: labelId, index: nextIndex() }
+        { id: labelId, index: nextIndex(), center: edge.labelCenter }
       );
       elements.push(textElement);
     }

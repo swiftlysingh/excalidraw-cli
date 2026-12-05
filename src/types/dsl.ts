@@ -189,6 +189,8 @@ export interface LayoutedEdge extends GraphEdge {
   points: Array<[number, number]>;
   sourcePoint: { x: number; y: number };
   targetPoint: { x: number; y: number };
+  /** Center of the space ELK reserved on the edge for its label */
+  labelCenter?: { x: number; y: number };
 }
 
 /**
