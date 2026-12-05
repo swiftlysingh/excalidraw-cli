@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.7.0 - 2026-12-05
+## 1.7.0 - Unreleased
 
 ### Added
 
@@ -16,9 +16,9 @@
 
 - Node labels are bound to their shapes, so moving a shape in Excalidraw moves its label.
 - Arrows bind where the layout routed them, including arrows to image nodes, so moving a node or image drags its arrows along.
-- Edge labels sit on their edge in the space the layout reserved, instead of landing on nearby nodes.
+- Edge labels sit in the space the layout reserved for them, instead of landing on nearby nodes.
 - Label widths come from Excalidraw's bundled fonts, so shapes fit their labels without wrapping, including diamonds and ellipses.
-- Node labels stay readable when a shape's stroke and fill colors match.
+- Node labels use the default text color instead of the shape's stroke color, which hid them on shapes filled with that same color.
 - Element order stays valid in scenes with more than 26 elements, and scattered images sit behind the diagram.
 - `convert` rejects malformed `--padding` and `--scale` values such as `10px` instead of truncating them.
 - Update nanoid, source-map-js, and undici to clear three high-severity production audit findings.
