@@ -8,7 +8,11 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { nanoid } from 'nanoid';
 import { createBaseElement } from './element-factory.js';
-import type { ExcalidrawImage, ExcalidrawFileData } from '../types/excalidraw.js';
+import type {
+  ExcalidrawBoundElement,
+  ExcalidrawImage,
+  ExcalidrawFileData,
+} from '../types/excalidraw.js';
 import type { LayoutedNode, LayoutedImage } from '../types/dsl.js';
 
 /**
@@ -144,14 +148,15 @@ export function createFileData(
 export function createImageElement(
   node: LayoutedNode,
   fileId: string,
-  index?: string
+  index?: string,
+  boundElements?: ExcalidrawBoundElement[]
 ): ExcalidrawImage {
   return {
     ...createBaseElement('image', node.x, node.y, node.width, node.height, {
       id: node.id,
       index,
       roundness: null,
-      boundElements: null,
+      boundElements: boundElements ?? null,
       backgroundColor: 'transparent',
     }),
     type: 'image',

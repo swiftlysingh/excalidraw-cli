@@ -71,10 +71,8 @@ export function createArrow(
     type: 'arrow',
     points: edge.points,
     lastCommittedPoint: null,
-    startBinding:
-      sourceNode.type === 'image' ? null : calculateBindingPoint(sourceNode, edge.sourcePoint),
-    endBinding:
-      targetNode.type === 'image' ? null : calculateBindingPoint(targetNode, edge.targetPoint),
+    startBinding: calculateBindingPoint(sourceNode, edge.sourcePoint),
+    endBinding: calculateBindingPoint(targetNode, edge.targetPoint),
     startArrowhead: styleProps.startArrowhead !== undefined ? styleProps.startArrowhead : null,
     endArrowhead: styleProps.endArrowhead !== undefined ? styleProps.endArrowhead : 'arrow',
     elbowed: false,

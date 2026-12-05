@@ -112,12 +112,15 @@ describe('editable flowchart generation', () => {
     expect(createBaseElement('rectangle', 0, 0, 1, 1).index).toBe('a1');
   });
 
-  it('binds each arrow to its routed ELK endpoints and skips image bindings', async () => {
+  it('binds each arrow to its routed ELK endpoints, including image nodes', async () => {
     const layout = await layoutGraph(
-      parseDSL('[A] -> [B]\n[A] -> [C]\n[A] -> ![assets/up.png](40x40) -> [D]')
+      parseDSL(
+        '[A] -> [B]\n[A] -> [C]\n[A] -> ![assets/up.png](40x40) -> [D]\n[D] -> ![assets/missing.png](40x40)'
+      )
     );
     const file = generateExcalidraw(layout);
     const image = file.elements.find((element) => element.type === 'image')!;
+    const missing = layout.nodes.find((node) => node.type === 'image' && node.id !== image.id)!;
     const source = layout.nodes.find((node) => node.label === 'A')!;
     const fanOut = [];
 
@@ -131,7 +134,7 @@ describe('editable flowchart generation', () => {
         [edge.source, edge.sourcePoint, arrow.startBinding],
         [edge.target, edge.targetPoint, arrow.endBinding],
       ] as const) {
-        if (nodeId === image.id) {
+        if (nodeId === missing.id) {
           expect(binding).toBeNull();
           continue;
         }
@@ -144,7 +147,12 @@ describe('editable flowchart generation', () => {
       }
     }
 
-    expect(image.boundElements).toBeNull();
+    expect(image.boundElements).toEqual(
+      layout.edges
+        .filter((edge) => edge.source === image.id || edge.target === image.id)
+        .map((edge) => ({ id: edge.id, type: 'arrow' }))
+    );
+    expect(image.boundElements).toHaveLength(2);
     expect(new Set(fanOut).size).toBe(3);
   });
 
