@@ -1,6 +1,29 @@
 # Changelog
 
-## 1.6.0 - Unreleased
+## 1.7.0 - Unreleased
+
+### Added
+
+- `parseDOT` and `createFlowchartFromDOT` in the library API, matching the DSL and JSON entry points.
+- `-f` as a short form of `convert --format`.
+
+### Changed
+
+- Arrows are now Excalidraw elbow arrows that follow the layout's right-angle routes. They used to be rounded curves that overshot every bend. Drag a shape in Excalidraw and its arrows re-route.
+- `create --verbose` prints progress to standard error, so `create --verbose -o -` writes clean JSON.
+
+### Fixed
+
+- Node labels are bound to their shapes, so moving a shape in Excalidraw moves its label.
+- Arrows bind where the layout routed them, including arrows to image nodes, so moving a node or image drags its arrows along.
+- Edge labels sit in the space the layout reserved for them, instead of landing on nearby nodes.
+- Label widths come from Excalidraw's bundled fonts, so shapes fit their labels without wrapping, including diamonds and ellipses.
+- Node labels use the default text color instead of the shape's stroke color, which hid them on shapes filled with that same color.
+- Element order stays valid in scenes with more than 26 elements, and scattered images sit behind the diagram.
+- `convert` rejects malformed `--padding` and `--scale` values such as `10px` instead of truncating them.
+- Update nanoid, source-map-js, and undici to clear three high-severity production audit findings.
+
+## 1.6.0 - 2026-12-02
 
 ### Changed
 
