@@ -74,7 +74,7 @@
     "eslint": "^9.17.0",
     "js-yaml": "^5.5.0",
     "prettier": "^3.4.2",
-    "typescript": "^5.7.2",
+    "typescript": "^7.0.2",
     "vitest": "^2.1.8"
   },
   "homepage": "https://excalidraw-cli.promptside.studio/?utm_source=npm-readme&utm_medium=referral&utm_campaign=evergreen"
