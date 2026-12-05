@@ -61,8 +61,9 @@ export function createArrow(
   const height = maxY - minY;
 
   // ELK routes edges orthogonally, which Excalidraw draws as elbow arrows.
-  // Elbow arrows must be axis-aligned (within Excalidraw's 1px tolerance), so
-  // the center-to-center fallback route stays a plain arrow.
+  // Elbow arrows must be axis-aligned (within Excalidraw's 1px tolerance), so a
+  // diagonal route stays a plain arrow. Only the center-to-center fallback, used
+  // when ELK returns no route, can be diagonal.
   const elbowed = edge.points.every(
     ([px, py], i) =>
       i === 0 ||

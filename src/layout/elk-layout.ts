@@ -112,8 +112,10 @@ function getElkDirection(direction: LayoutOptions['direction']): string {
  * ELK places self-loop labels beside the loop even when labels are inline, but
  * Excalidraw centers labels on the arrow. Move the interior segment nearest the
  * label center onto it, so the arrow runs through the space ELK reserved.
- * Segments attached to a node stay put, and labels already on the route
- * (within 1px) leave it unchanged. Mutates the orthogonal `points`.
+ * The route stays unchanged when the label is already on it (within 1px), when
+ * the nearest segment is attached to a node, or when the label sits past the
+ * segment's ends, where moving it would still miss the label. Mutates the
+ * orthogonal `points`.
  */
 function routeThroughLabel(points: Array<[number, number]>, x: number, y: number): void {
   let nearest = { index: -1, distance: Infinity };
@@ -128,9 +130,10 @@ function routeThroughLabel(points: Array<[number, number]>, x: number, y: number
 
   const i = nearest.index;
   if (nearest.distance <= 1 || i <= 0 || i >= points.length - 2) return;
-  if (points[i][0] === points[i + 1][0]) {
+  const [[ax, ay], [bx, by]] = [points[i], points[i + 1]];
+  if (ax === bx && y >= Math.min(ay, by) && y <= Math.max(ay, by)) {
     points[i][0] = points[i + 1][0] = x;
-  } else if (points[i][1] === points[i + 1][1]) {
+  } else if (ay === by && x >= Math.min(ax, bx) && x <= Math.max(ax, bx)) {
     points[i][1] = points[i + 1][1] = y;
   }
 }

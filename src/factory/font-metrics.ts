@@ -117,7 +117,8 @@ export function measureTextWidth(
   if (!font) return undefined;
 
   let widest = 0;
-  for (const line of text.split('\n')) {
+  // Browsers shape a base letter plus combining mark into the precomposed glyph.
+  for (const line of text.normalize('NFC').split('\n')) {
     let units = 0;
     for (const char of line) {
       units += font.advance(char.codePointAt(0)!) ?? font.unitsPerEm;

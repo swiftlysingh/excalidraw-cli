@@ -10,6 +10,7 @@ import {
 } from '../../src/index.js';
 import type { ExcalidrawFile } from '../../src/index.js';
 import { createBaseElement, resetIndexCounter } from '../../src/factory/index.js';
+import { calculateTextDimensions } from '../../src/factory/text-factory.js';
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -118,6 +119,10 @@ describe('editable flowchart generation', () => {
     // label wrapped once Excalidraw measured it.
     expect(text.width).toBeGreaterThan(650);
     expect(Math.round(diamond.width / 2) - 10).toBeGreaterThanOrEqual(text.width);
+    // Browsers draw a letter plus combining accent as the precomposed glyph.
+    expect(calculateTextDimensions('Ύ'.repeat(12))).toEqual(
+      calculateTextDimensions('Ύ'.repeat(12))
+    );
   });
 
   it('draws elbow arrows and keeps edge labels in the space layout reserved', async () => {
