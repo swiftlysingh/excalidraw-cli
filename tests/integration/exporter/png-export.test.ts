@@ -137,7 +137,8 @@ describe('convertToPNG', () => {
   describe('dark mode', () => {
     it('paints the dark background', async () => {
       const png = decodePngRgba(await convertToPNG(createMinimalFile(), { dark: true }));
-      const [r, g, b] = getPixel(png, 0, 0);
+      const [r, g, b, a] = getPixel(png, 0, 0);
+      expect(a).toBe(255);
       expect(Math.max(r, g, b)).toBeLessThan(64);
     }, 30000);
   });
