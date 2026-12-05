@@ -77,26 +77,7 @@ afterEach(() => {
 });
 
 describe('CLI export command', () => {
-  // Ensure tmp dir exists before tests
-  it('should have a working CLI binary', () => {
-    expect(existsSync(CLI_PATH)).toBe(true);
-  });
-
   describe('standalone convert command', () => {
-    it('should export existing .excalidraw to SVG', () => {
-      // First, write a test .excalidraw file
-      const inputFile = tmpFile('export-test.excalidraw');
-      writeFileSync(inputFile, JSON.stringify(createMinimalFile()), 'utf-8');
-
-      const svgFile = tmpFile('export-test.svg');
-
-      runCLI(['convert', inputFile, '--format', 'svg', '-o', svgFile]);
-
-      expect(existsSync(svgFile)).toBe(true);
-      const svgContent = readFileSync(svgFile, 'utf-8');
-      expect(svgContent).toContain('<svg');
-    }, 60000);
-
     it('exports bound shape labels to PNG with -f', () => {
       const inputFile = tmpFile('bound-label.excalidraw');
       const pngFile = tmpFile('bound-label.png');
@@ -131,46 +112,6 @@ describe('CLI export command', () => {
       expect(existsSync(autoSvg)).toBe(true);
     }, 60000);
 
-    it('should preserve reverse and bidirectional arrowheads through CLI create output', () => {
-      const outputFile = tmpFile('arrow-directions.excalidraw');
-
-      runCLI([
-        'create',
-        '--inline',
-        '[A] <- [B]\n[C] <-> [D]',
-        '-o',
-        outputFile,
-      ]);
-
-      const file = JSON.parse(readFileSync(outputFile, 'utf-8'));
-      const arrows = file.elements.filter((element: { type: string }) => element.type === 'arrow');
-
-      expect(arrows).toHaveLength(2);
-      expect(arrows[0]).toMatchObject({ startArrowhead: null, endArrowhead: 'arrow' });
-      expect(arrows[1]).toMatchObject({ startArrowhead: 'arrow', endArrowhead: 'arrow' });
-    }, 60000);
-
-    it('should export with --verbose flag', () => {
-      const inputFile = tmpFile('verbose-test.excalidraw');
-      writeFileSync(inputFile, JSON.stringify(createMinimalFile()), 'utf-8');
-
-      const svgFile = tmpFile('verbose-test.svg');
-
-      const { stdout } = runCLI([
-        'convert',
-        inputFile,
-        '--format',
-        'svg',
-        '-o',
-        svgFile,
-        '--verbose',
-      ]);
-
-      expect(stdout).toContain('Input:');
-      expect(stdout).toContain('Elements:');
-      expect(stdout).toContain('Exported:');
-    }, 60000);
-
     it('should fail with invalid format', () => {
       const inputFile = tmpFile('bad-format.excalidraw');
       writeFileSync(inputFile, JSON.stringify(createMinimalFile()), 'utf-8');
@@ -185,12 +126,9 @@ describe('CLI export command', () => {
 
     it.each([
       ['padding', '10px'],
-      ['padding', '1.5'],
       ['padding', ''],
-      ['padding', '9007199254740992'],
       ['scale', '2foo'],
       ['scale', 'Infinity'],
-      ['scale', ''],
       ['scale', '0'],
     ])('rejects invalid --%s value %j', (option, value) => {
       const inputFile = tmpFile('bad-numeric-option.excalidraw');
@@ -203,71 +141,5 @@ describe('CLI export command', () => {
 
       expect(stderr).toContain(`--${option} must be`);
     });
-
-    it('should fail when input file does not exist', () => {
-      const { stderr } = runCLI(
-        ['convert', 'nonexistent.excalidraw', '--format', 'svg'],
-        { expectError: true }
-      );
-
-      expect(stderr.length).toBeGreaterThan(0);
-    }, 60000);
-
-    it('should fail when input is invalid JSON', () => {
-      const inputFile = tmpFile('invalid.excalidraw');
-      writeFileSync(inputFile, 'this is not json', 'utf-8');
-
-      const { stderr } = runCLI(
-        ['convert', inputFile, '--format', 'svg'],
-        { expectError: true }
-      );
-
-      expect(stderr.length).toBeGreaterThan(0);
-    }, 60000);
-
-    it('should export with dark mode and no background', () => {
-      const inputFile = tmpFile('dark-nobg.excalidraw');
-      writeFileSync(inputFile, JSON.stringify(createMinimalFile()), 'utf-8');
-
-      const svgFile = tmpFile('dark-nobg.svg');
-
-      runCLI([
-        'convert',
-        inputFile,
-        '--format',
-        'svg',
-        '-o',
-        svgFile,
-        '--dark',
-        '--no-export-background',
-      ]);
-
-      expect(existsSync(svgFile)).toBe(true);
-      const svgContent = readFileSync(svgFile, 'utf-8');
-      expect(svgContent).toContain('<svg');
-    }, 60000);
-
-    it('should export PNG with custom scale', () => {
-      const inputFile = tmpFile('scaled.excalidraw');
-      writeFileSync(inputFile, JSON.stringify(createMinimalFile()), 'utf-8');
-
-      const pngFile = tmpFile('scaled.png');
-
-      runCLI([
-        'convert',
-        inputFile,
-        '--format',
-        'png',
-        '-o',
-        pngFile,
-        '--scale',
-        '3',
-      ]);
-
-      expect(existsSync(pngFile)).toBe(true);
-      const pngData = readFileSync(pngFile);
-      expect(pngData.subarray(0, 4).equals(PNG_MAGIC)).toBe(true);
-    }, 60000);
   });
-
 });

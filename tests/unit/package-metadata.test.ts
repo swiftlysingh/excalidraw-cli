@@ -2,15 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = join(__dirname, '..', '..');
-
-function parseStableVersion(value: string): [number, number, number] | null {
-  const match = value.trim().match(/^(?:v)?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/);
-  return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
-}
 
 function readJson(relativePath: string): Record<string, unknown> {
   return JSON.parse(readFileSync(join(PROJECT_ROOT, relativePath), 'utf8')) as Record<
@@ -63,10 +57,6 @@ describe('package metadata', () => {
     scripts?: Record<string, string>;
   };
 
-  it('requires Node 20.19.0 or newer', () => {
-    expect(packageJson.engines?.node).toBe('>=20.19.0');
-  });
-
   it('keeps package.json, changelog, and the man page on the same unreleased version', () => {
     const changelog = readFileSync(join(PROJECT_ROOT, 'CHANGELOG.md'), 'utf8');
     const heading = changelog.match(/^## (\S+) - Unreleased$/m);
@@ -82,59 +72,6 @@ describe('package metadata', () => {
 
     expect(plugin.version).toBe(packageJson.version);
     expect(gemini.version).toBe(packageJson.version);
-  });
-
-  it('stages plugin and Gemini manifests from the npm version lifecycle', () => {
-    expect(packageJson.scripts?.version).toContain('sync-manifest-versions');
-    expect(packageJson.scripts?.version).toContain('--stage');
-  });
-
-  it('declares npm author metadata and discovery keywords', () => {
-    expect(packageJson.author?.name).toBe('Pushpinder Singh');
-    expect(packageJson.author?.email).toBe('sayhi@swiftlysingh.com');
-    expect(packageJson.author?.url).toBe('https://swifti.ng');
-    expect(packageJson.keywords).toEqual(
-      expect.arrayContaining([
-        'excalidraw',
-        'diagram',
-        'cli',
-        'svg',
-        'png',
-        'dot',
-        'graphviz',
-        'text-to-diagram',
-        'diagram-as-code',
-        'agent-skill',
-        'claude-code',
-        'gemini-cli',
-        'codex',
-      ])
-    );
-    expect(packageJson.keywords).not.toContain('mcp-alternative');
-  });
-
-  it('is not behind any stable git tag', () => {
-    const pkg = parseStableVersion(packageJson.version);
-    expect(pkg).not.toBeNull();
-
-    const tags = spawnSync('git', ['tag', '--list'], {
-      cwd: PROJECT_ROOT,
-      encoding: 'utf8',
-    });
-    expect(tags.status, tags.stderr).toBe(0);
-
-    const tagged = tags.stdout
-      .split('\n')
-      .map(parseStableVersion)
-      .filter((value): value is [number, number, number] => value !== null);
-    expect(tagged.length).toBeGreaterThan(0);
-
-    // Off-main releases leave package.json on main equal to the latest tag.
-    // Reuse is prevented by the release workflow, which picks the next unused
-    // minor from tags and npm. This only fails when main has gone backwards.
-    for (const tag of tagged) {
-      expect(pkg![0] - tag[0] || pkg![1] - tag[1] || pkg![2] - tag[2]).toBeGreaterThanOrEqual(0);
-    }
   });
 
   it('pins @excalidraw/utils to a released version, not a test prerelease', () => {

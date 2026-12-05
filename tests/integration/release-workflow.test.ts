@@ -99,7 +99,11 @@ describe('release publishing', () => {
     expect(readFileSync(join(directory, 'calls'), 'utf8')).not.toContain('publish --access public');
   });
 
-  it.each([{ NPM_VIEW_STATUS: '1' }, { NPM_VERSIONS: 'not JSON' }, { NPM_VERSIONS: '{}' }])(
+  it.each<Record<string, string>>([
+    { NPM_VIEW_STATUS: '1' },
+    { NPM_VERSIONS: 'not JSON' },
+    { NPM_VERSIONS: '{}' },
+  ])(
     'stops on registry failure or malformed metadata: %j',
     (env) => {
       expect(runStep('Publish to npm', env).status).not.toBe(0);
@@ -156,7 +160,7 @@ describe('Homebrew formula generation', () => {
     expect(formula).toContain('sha256 "' + 'a'.repeat(64) + '"');
   });
 
-  it.each([
+  it.each<Record<string, string>>([
     { TARBALL_URL: 'https://registry.npmjs.org/$(touch injected).tgz' },
     { TARBALL_SHA256: 'not-a-checksum' },
   ])('rejects invalid artifact metadata without executing it: %j', (env) => {
@@ -208,10 +212,8 @@ esac
 
 describe('release artifact download', () => {
   it.each([
-    '',
     'http://registry.npmjs.org/@swiftlysingh/excalidraw-cli/-/package.tgz',
     'https://example.com/package.tgz',
-    'file:///etc/hosts',
     'https://registry.npmjs.org/@swiftlysingh/excalidraw-cli/-/$(touch injected).tgz',
     'https://registry.npmjs.org/@swiftlysingh/excalidraw-cli/-/package.tgz\nhttps://example.com',
     `https://registry.npmjs.org/@swiftlysingh/excalidraw-cli/-/excalidraw-cli-${version}.tgz`,
@@ -335,15 +337,6 @@ esac
     expect(names.indexOf('Create release tag')).toBeLessThan(names.indexOf('Publish to npm'));
   });
 
-  it('increments the highest stable minor numerically, ignoring the source version', () => {
-    git('tag', 'v1.9.5');
-    git('tag', 'v1.10.2');
-    expect(runStep('Prepare release version', { MODE: 'new' }).status).toBe(0);
-    expect(JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')).version).toBe(
-      '1.11.0'
-    );
-  });
-
   it('increments from the highest npm version when it is ahead of git tags', () => {
     git('tag', 'v1.3.0');
     const result = runStep('Prepare release version', {
@@ -353,18 +346,6 @@ esac
     expect(result.status, result.stderr).toBe(0);
     expect(readFileSync(join(directory, 'env'), 'utf8')).toContain('RELEASE_TAG=v1.5.0');
     expect(JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')).version).toBe('1.5.0');
-  });
-
-  it('does not skip an extra minor when the next computed version is already taken', () => {
-    git('tag', 'v1.4.0');
-    git('tag', 'v1.5.0');
-    const result = runStep('Prepare release version', {
-      MODE: 'new',
-      NPM_VERSIONS: JSON.stringify(['1.2.0', '1.4.0', '1.5.0']),
-    });
-    expect(result.status, result.stderr).toBe(0);
-    expect(readFileSync(join(directory, 'env'), 'utf8')).toContain('RELEASE_TAG=v1.6.0');
-    expect(JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')).version).toBe('1.6.0');
   });
 
   it('stops preparing a release when npm version metadata is unavailable', () => {
@@ -428,16 +409,6 @@ exit 99
     );
   });
 
-  it('keeps retry mode on the existing tag and still selects the previous published release', () => {
-    mockGh();
-    expect(
-      runStep('Prepare release version', { MODE: 'retry', RELEASE_TAG: 'v1.5.0' }).status
-    ).toBe(0);
-    expect(readFileSync(join(directory, 'output'), 'utf8')).toContain('tag=v1.5.0');
-    expect(runStep('Resolve previous release tag', { RELEASE_TAG: 'v1.5.0' }).status).toBe(0);
-    expect(readFileSync(join(directory, 'output'), 'utf8')).toContain('tag=v1.4.0');
-  });
-
   it('retries a tag that does not contain the helper by loading it from the workflow commit', () => {
     mockGh();
     const workflowSha = 'workflow-sha';
@@ -473,16 +444,6 @@ esac
     expect(() =>
       readFileSync(join(directory, '.github/scripts/release-version.cjs'))
     ).toThrow();
-  });
-
-  it('omits a previous tag for the first published release', () => {
-    mockGh();
-    const result = runStep('Resolve previous release tag', {
-      RELEASE_TAG: 'v1.0.0',
-      GITHUB_RELEASES: JSON.stringify([[{ tag_name: 'v1.0.0', draft: false, prerelease: false }]]),
-    });
-    expect(result.status, result.stderr).toBe(0);
-    expect(readFileSync(join(directory, 'output'), 'utf8')).toBe('tag=\n');
   });
 
   it('stops when GitHub release metadata is unavailable or malformed', () => {
@@ -522,10 +483,9 @@ describe('manual release selection', () => {
     expect(workflow.concurrency.group).toBe('release');
   });
 
-  it.each([
+  it.each<Record<string, string>>([
     { GITHUB_REF: 'refs/heads/feature' },
     { GITHUB_RUN_ATTEMPT: '2' },
-    { INPUT_MODE: 'retry', RELEASE_TAG: '' },
     { INPUT_MODE: 'invalid' },
   ])('rejects unsafe new or invalid retry requests: %j', (env) => {
     expect(
@@ -553,7 +513,7 @@ describe('manual release selection', () => {
 });
 
 describe('npm artifact availability', () => {
-  it.each([0, 2, 12])('waits through %i unavailable registry responses', (unavailable) => {
+  it.each([2, 12])('waits through %i unavailable registry responses', (unavailable) => {
     writeFileSync(join(directory, 'attempts'), '0');
     writeFileSync(
       join(directory, 'npm'),

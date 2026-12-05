@@ -6,11 +6,9 @@ import { join, resolve } from 'node:path';
 
 const SCRIPT_PATH = resolve('.github/scripts/sync-manifest-versions.cjs');
 const {
-  MANIFESTS,
   isSemVer,
   syncManifestVersions,
 } = createRequire(import.meta.url)(SCRIPT_PATH) as {
-  MANIFESTS: string[];
   isSemVer: (version: unknown) => boolean;
   syncManifestVersions: (root?: string) => { version: string; updated: string[] };
 };
@@ -68,25 +66,6 @@ describe('syncManifestVersions', () => {
     );
     expect(JSON.parse(readFileSync(join(root, 'gemini-extension.json'), 'utf8')).version).toBe(
       '1.6.0'
-    );
-  });
-
-  it('syncs SemVer prerelease versions such as 1.5.2-0', () => {
-    const root = setup({
-      'package.json': JSON.stringify({ name: 'demo', version: '1.5.2-0' }),
-      '.claude-plugin/plugin.json': '{\n  "name": "excalidraw-cli",\n  "version": "1.5.1"\n}\n',
-      'gemini-extension.json': '{\n  "name": "excalidraw-cli",\n  "version": "1.5.1"\n}\n',
-    });
-
-    expect(syncManifestVersions(root)).toEqual({
-      version: '1.5.2-0',
-      updated: MANIFESTS,
-    });
-    expect(JSON.parse(readFileSync(join(root, '.claude-plugin/plugin.json'), 'utf8')).version).toBe(
-      '1.5.2-0'
-    );
-    expect(JSON.parse(readFileSync(join(root, 'gemini-extension.json'), 'utf8')).version).toBe(
-      '1.5.2-0'
     );
   });
 

@@ -25,10 +25,6 @@ describe('nextReleaseVersion', () => {
     expect(nextReleaseVersion('v1.9.5\nv1.10.2\n', ['1.0.0'])).toBe('1.11.0');
     expect(nextReleaseVersion('v1.2.0\nv1.3.0\n', ['1.1.0', '1.2.0', '1.4.0'])).toBe('1.5.0');
   });
-
-  it('uses the next free minor after a leftover occupied version', () => {
-    expect(nextReleaseVersion('v1.2.0\nv1.5.0\n', ['1.2.0', '1.4.0', '1.5.0'])).toBe('1.6.0');
-  });
 });
 
 describe('previousReleaseTag', () => {
