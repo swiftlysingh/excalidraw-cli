@@ -126,7 +126,9 @@ describe('CLI export command', () => {
 
     it.each([
       ['padding', '10px'],
+      ['padding', '1.5'],
       ['padding', ''],
+      ['padding', '9007199254740992'],
       ['scale', '2foo'],
       ['scale', 'Infinity'],
       ['scale', '0'],
