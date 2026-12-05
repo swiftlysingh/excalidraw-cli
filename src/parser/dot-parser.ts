@@ -206,7 +206,7 @@ export function parseDOT(input: string): FlowchartGraph {
     rootGraph = graph;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Invalid DOT syntax: ${message}`);
+    throw new Error(`Invalid DOT syntax: ${message}`, { cause: error });
   }
 
   const nodes = new Map<string, { id: string; attributes: DotAttributes }>();

@@ -190,7 +190,7 @@ function parseNodeBody(rawLabel: string): { label: string; style?: NodeStyle } {
 
 function parseNodeSelector(selector: string): NodeSelector {
   const trimmed = selector.trim();
-  let rawLabel = '';
+  let rawLabel: string;
   let type: NodeType;
 
   if (trimmed.startsWith('[[') && trimmed.endsWith(']]')) {
