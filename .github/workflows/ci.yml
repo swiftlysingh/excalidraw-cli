@@ -8,9 +8,9 @@ on:
   workflow_dispatch:  # Manual trigger
 
 # A new push to a PR cancels its older run, so stale failures never linger.
-# Pushes to branches group by commit, so every main commit keeps its own run.
+# Every other run gets its own group, so nothing cancels a main run.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:

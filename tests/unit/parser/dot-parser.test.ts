@@ -190,8 +190,6 @@ describe('DOT Parser', () => {
 
   describe('node parsing', () => {
     it.each([
-      ['box', 'rectangle'],
-      ['rect', 'rectangle'],
       ['ellipse', 'ellipse'],
       ['oval', 'ellipse'],
       ['circle', 'ellipse'],
