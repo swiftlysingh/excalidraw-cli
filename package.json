@@ -62,7 +62,7 @@
     "@resvg/resvg-js": "^2.6.2",
     "commander": "^12.1.0",
     "elkjs": "^0.12.2",
-    "jsdom": "^28.1.0",
+    "jsdom": "^31.0.1",
     "nanoid": "^5.0.9",
     "ts-graphviz": "^3.0.6"
   },
