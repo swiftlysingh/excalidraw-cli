@@ -1,7 +1,3 @@
-/**
- * Exporter module - re-exports
- */
-
 export {
   convertToSVG,
   convertToPNG,

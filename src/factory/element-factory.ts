@@ -99,5 +99,4 @@ export function resetIndexCounter(): void {
   nextStandaloneIndex = createIndexAllocator();
 }
 
-// Re-export defaults
 export { DEFAULT_ELEMENT_STYLE } from '../types/excalidraw.js';
