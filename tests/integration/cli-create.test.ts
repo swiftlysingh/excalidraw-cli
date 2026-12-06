@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, unlinkSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -131,4 +139,31 @@ describe('CLI create options', () => {
       expect(existsSync(output)).toBe(false);
     }
   );
+
+  describe('input format detection', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'excalidraw-cli-format-'));
+    const inputs = {
+      'graph.json': '{"nodes":[{"id":"a","label":"A"}],"edges":[]}',
+      'graph.dot': 'digraph { a -> b }',
+      'graph.gv': 'digraph { a -> b }',
+      'graph.txt': '[A] -> [B]',
+    };
+    for (const [name, body] of Object.entries(inputs)) writeFileSync(join(dir, name), body);
+
+    it.each(Object.keys(inputs))('create and parse both detect the format of %s', (name) => {
+      const path = join(dir, name);
+      expect(runCLI(['create', path, '-o', '-']).status).toBe(0);
+      expect(runCLI(['parse', path]).status).toBe(0);
+    });
+
+    it.each([
+      ['create', ['-o', '-']],
+      ['parse', []],
+    ])('%s lets an explicit --format override the extension', (command, extra) => {
+      const path = join(dir, 'dsl-in-dot.dot');
+      writeFileSync(path, '[A] -> [B]');
+      expect(runCLI([command, path, ...extra]).status).toBe(1);
+      expect(runCLI([command, path, ...extra, '--format', 'dsl']).status).toBe(0);
+    });
+  });
 });
