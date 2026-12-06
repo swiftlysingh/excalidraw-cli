@@ -32,6 +32,29 @@ export default [
     },
   },
   {
+    files: ['src/**/*.ts'],
+    ignores: ['src/util/numbers.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        {
+          name: 'parseInt',
+          message:
+            "parseInt accepts '12px' and returns NaN for ''. Use parseNonNegativeInteger from src/util/numbers.ts.",
+        },
+      ],
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'Number',
+          property: 'parseInt',
+          message:
+            'Number.parseInt accepts "12px" and returns NaN for "". Use parseNonNegativeInteger from src/util/numbers.ts.',
+        },
+      ],
+    },
+  },
+  {
     ignores: ['dist/', 'node_modules/', '*.js'],
   },
 ];
