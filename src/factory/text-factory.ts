@@ -142,16 +142,13 @@ export function createEdgeLabel(
     return element;
   }
 
-  // Find midpoint of the arrow path
   let midX: number;
   let midY: number;
 
   if (points.length === 2) {
-    // Simple two-point arrow
     midX = startX + (points[0][0] + points[1][0]) / 2;
     midY = startY + (points[0][1] + points[1][1]) / 2;
   } else if (points.length > 2) {
-    // Multi-point arrow - use middle point or interpolate
     const midIndex = Math.floor(points.length / 2);
     midX = startX + points[midIndex][0];
     midY = startY + points[midIndex][1];

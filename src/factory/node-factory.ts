@@ -110,7 +110,6 @@ export function createNode(
     case 'ellipse':
       return createEllipse(node, boundElements, index);
     case 'database':
-      // Database is rendered as rectangle with special styling
       return createRectangle(node, boundElements, index);
     case 'rectangle':
     default:

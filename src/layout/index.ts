@@ -1,7 +1,3 @@
-/**
- * Layout module exports
- */
-
 export { layoutGraph, getAnchorOffset } from './elk-layout.js';
 export {
   calculateBindingPoint,

@@ -75,7 +75,6 @@ function resolveOptions(file: ExcalidrawFile, options: ExportOptions): Required<
   return {
     ...DEFAULT_EXPORT_OPTIONS,
     ...options,
-    // Use appState background color if available
     viewBackgroundColor:
       options.viewBackgroundColor ??
       file.appState?.viewBackgroundColor ??
@@ -326,21 +325,23 @@ async function withExporterRuntime<T>(callback: () => Promise<T>): Promise<T> {
   });
 }
 
+type ExportToSvg = (opts: {
+  data: {
+    elements: unknown[];
+    appState: Record<string, unknown>;
+    files: Record<string, unknown> | null;
+  };
+  config?: {
+    padding?: number;
+    theme?: 'light' | 'dark';
+    canvasBackgroundColor?: string | false;
+  };
+}) => Promise<{ outerHTML: string }>;
+
 async function renderSvg(file: ExcalidrawFile, opts: Required<ExportOptions>): Promise<string> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const utils = (await import('@excalidraw/utils')) as any;
-  const exportToSvg = utils.exportToSvg as (opts: {
-    data: {
-      elements: unknown[];
-      appState: Record<string, unknown>;
-      files: Record<string, unknown> | null;
-    };
-    config?: {
-      padding?: number;
-      theme?: 'light' | 'dark';
-      canvasBackgroundColor?: string | false;
-    };
-  }) => Promise<{ outerHTML: string }>;
+  const { exportToSvg } = (await import('@excalidraw/utils')) as unknown as {
+    exportToSvg: ExportToSvg;
+  };
 
   const appState = {
     ...file.appState,
