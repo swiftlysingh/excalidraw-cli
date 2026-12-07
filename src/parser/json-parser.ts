@@ -10,16 +10,8 @@ import type {
   FlowchartInput,
   GraphNode,
   GraphEdge,
-  NodeType,
 } from '../types/dsl.js';
-import { DEFAULT_LAYOUT_OPTIONS } from '../types/dsl.js';
-
-/**
- * Validate node type
- */
-function isValidNodeType(type: string): type is NodeType {
-  return ['rectangle', 'diamond', 'ellipse', 'database', 'image'].includes(type);
-}
+import { DEFAULT_LAYOUT_OPTIONS, isNodeType } from '../types/dsl.js';
 
 /**
  * Parse JSON input into FlowchartGraph
@@ -29,7 +21,7 @@ export function parseJSON(input: FlowchartInput): FlowchartGraph {
 
   // Process nodes
   for (const nodeInput of input.nodes) {
-    const type = isValidNodeType(nodeInput.type) ? nodeInput.type : 'rectangle';
+    const type = isNodeType(nodeInput.type) ? nodeInput.type : 'rectangle';
 
     const node: GraphNode = {
       id: nodeInput.id || nanoid(10),

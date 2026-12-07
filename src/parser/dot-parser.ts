@@ -36,7 +36,7 @@ import type {
   NodeStyle,
   EdgeStyle,
 } from '../types/dsl.js';
-import { DEFAULT_LAYOUT_OPTIONS } from '../types/dsl.js';
+import { DEFAULT_LAYOUT_OPTIONS, isFlowDirection } from '../types/dsl.js';
 
 type DotAttributes = Map<string, LiteralASTNode>;
 // Like Graphviz, a subgraph stores only its own defaults and reads through to
@@ -114,10 +114,7 @@ function mapRankDir(rankdir: string | undefined): FlowDirection | undefined {
   if (!rankdir) return undefined;
 
   const dir = rankdir.toUpperCase();
-  if (dir === 'TB' || dir === 'BT' || dir === 'LR' || dir === 'RL') {
-    return dir as FlowDirection;
-  }
-  return undefined;
+  return isFlowDirection(dir) ? dir : undefined;
 }
 
 /**

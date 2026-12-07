@@ -39,7 +39,7 @@ import type {
   FillStyle,
   StrokeStyle,
 } from '../types/dsl.js';
-import { DEFAULT_LAYOUT_OPTIONS } from '../types/dsl.js';
+import { DEFAULT_LAYOUT_OPTIONS, isFlowDirection } from '../types/dsl.js';
 
 interface Token {
   type: 'node' | 'arrow' | 'label' | 'directive' | 'newline' | 'image' | 'decorate';
@@ -739,7 +739,7 @@ export function parseDSL(input: string): FlowchartGraph {
 
       if (directive === 'direction') {
         const dir = value.toUpperCase();
-        if (dir === 'TB' || dir === 'BT' || dir === 'LR' || dir === 'RL') {
+        if (isFlowDirection(dir)) {
           options.direction = dir;
         }
       } else if (directive === 'spacing') {
