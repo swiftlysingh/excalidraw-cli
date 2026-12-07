@@ -625,10 +625,11 @@ function parseScatterDirective(value: string): ScatterConfig | null {
   let height: number | undefined;
 
   for (let i = 1; i < parts.length; i++) {
-    const [key, val] = parts[i].split(':');
-    if (key === 'count' && val) count = parseNonNegativeInteger(val, '@scatter count');
-    if (key === 'width' && val) width = parseNonNegativeInteger(val, '@scatter width');
-    if (key === 'height' && val) height = parseNonNegativeInteger(val, '@scatter height');
+    const [key, ...valueParts] = parts[i].split(':');
+    const value = valueParts.join(':');
+    if (key === 'count') count = parseNonNegativeInteger(value, '@scatter count');
+    if (key === 'width') width = parseNonNegativeInteger(value, '@scatter width');
+    if (key === 'height') height = parseNonNegativeInteger(value, '@scatter height');
   }
 
   return { src, count, width, height };

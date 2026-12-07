@@ -117,7 +117,11 @@ program
         graph.options.direction = dir;
       }
       if (options.spacing !== undefined) {
-        graph.options.nodeSpacing = parseNonNegativeInteger(options.spacing, '--spacing');
+        graph.options.nodeSpacing = parseNonNegativeInteger(
+          options.spacing,
+          '--spacing',
+          'number-without-exponent'
+        );
       }
 
       if (options.verbose) {
@@ -242,7 +246,7 @@ program
         console.log(`Files: ${Object.keys(excalidrawFile.files || {}).length}`);
       }
 
-      const padding = parseNonNegativeInteger(options.padding, '--padding');
+      const padding = parseNonNegativeInteger(options.padding, '--padding', 'number');
 
       const scale = Number(options.scale);
       if (!Number.isFinite(scale) || scale <= 0) {

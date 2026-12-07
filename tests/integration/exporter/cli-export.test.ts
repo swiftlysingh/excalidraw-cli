@@ -124,6 +124,16 @@ describe('CLI export command', () => {
       expect(stderr).toContain('--format must be "png" or "svg"');
     }, 60000);
 
+    it.each(['1e2', '0x10', '16.0', '+16'])('accepts --padding %j', (padding) => {
+      const inputFile = tmpFile('padding.excalidraw');
+      const outputFile = tmpFile('padding.svg');
+      writeFileSync(inputFile, JSON.stringify(createMinimalFile()), 'utf-8');
+
+      runCLI(['convert', inputFile, '-f', 'svg', '--padding', padding, '-o', outputFile]);
+
+      expect(readFileSync(outputFile, 'utf-8')).toContain('<svg');
+    });
+
     it.each([
       ['padding', '10px'],
       ['padding', '1.5'],

@@ -330,9 +330,12 @@ describe('DSL Parser', () => {
       expect(() => parseDSL(`@spacing ${value}\n[A]`)).toThrow('@spacing must be a non-negative integer');
     });
 
-    it.each(['count:abc', 'width:1.5', 'height:-3'])('rejects @scatter %s', (arg) => {
-      expect(() => parseDSL(`@scatter star.png ${arg}\n[A]`)).toThrow('must be a non-negative integer');
-    });
+    it.each(['count:abc', 'width:1.5', 'height:-3', 'count:', 'width:2:3'])(
+      'rejects @scatter %s',
+      (arg) => {
+        expect(() => parseDSL(`@scatter star.png ${arg}\n[A]`)).toThrow('must be a non-negative integer');
+      }
+    );
   });
 
   describe('scatter parsing', () => {
