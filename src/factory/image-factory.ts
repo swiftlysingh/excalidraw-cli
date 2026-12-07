@@ -71,7 +71,6 @@ export function resolveStickerPath(stickerSrc: string, libraryPath?: string): st
     return name;
   }
 
-  // Try common extensions
   const extensions = ['.png', '.svg', '.jpg', '.jpeg', '.gif', '.webp'];
   for (const ext of extensions) {
     const fullPath = path.join(libraryPath, `${name}${ext}`);
@@ -80,7 +79,6 @@ export function resolveStickerPath(stickerSrc: string, libraryPath?: string): st
     }
   }
 
-  // Try with the name as-is (might already have extension)
   const directPath = path.join(libraryPath, name);
   if (fs.existsSync(directPath)) {
     return directPath;
@@ -99,7 +97,6 @@ export function createFileData(
   fileId: string,
   libraryPath?: string
 ): ExcalidrawFileData | null {
-  // Handle sticker references
   let resolvedSrc = src;
   if (isSticker(src)) {
     resolvedSrc = resolveStickerPath(src, libraryPath);
@@ -114,7 +111,6 @@ export function createFileData(
     return null;
   }
 
-  // For local files, read and base64 encode
   try {
     const absolutePath = path.isAbsolute(resolvedSrc)
       ? resolvedSrc
@@ -205,7 +201,6 @@ export function getImageDimensions(
   explicitWidth?: number,
   explicitHeight?: number
 ): { width: number; height: number } {
-  // Use explicit dimensions if provided
   if (explicitWidth && explicitHeight) {
     return { width: explicitWidth, height: explicitHeight };
   }
