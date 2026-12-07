@@ -8,6 +8,7 @@
 
 import { Command } from 'commander';
 import { readFileSync, writeFileSync } from 'fs';
+import { parseNonNegativeInteger } from './util/numbers.js';
 import { parseDSL } from './parser/dsl-parser.js';
 import { parseJSONString } from './parser/json-parser.js';
 import { parseDOT } from './parser/dot-parser.js';
@@ -116,14 +117,11 @@ program
         graph.options.direction = dir;
       }
       if (options.spacing !== undefined) {
-        if (options.spacing.trim() === '') {
-          throw new Error('--spacing must be a non-negative integer');
-        }
-        const spacing = Number(options.spacing);
-        if (!Number.isSafeInteger(spacing) || spacing < 0) {
-          throw new Error('--spacing must be a non-negative integer');
-        }
-        graph.options.nodeSpacing = spacing;
+        graph.options.nodeSpacing = parseNonNegativeInteger(
+          options.spacing,
+          '--spacing',
+          'number-without-exponent'
+        );
       }
 
       if (options.verbose) {
@@ -248,11 +246,7 @@ program
         console.log(`Files: ${Object.keys(excalidrawFile.files || {}).length}`);
       }
 
-      const padding = Number(options.padding);
-      if (options.padding.trim() === '' || !Number.isSafeInteger(padding) || padding < 0) {
-        console.error('Error: --padding must be a non-negative integer');
-        process.exit(1);
-      }
+      const padding = parseNonNegativeInteger(options.padding, '--padding', 'number');
 
       const scale = Number(options.scale);
       if (!Number.isFinite(scale) || scale <= 0) {

@@ -23,6 +23,7 @@
  *   @scatter path count:N        - Scatter images across canvas
  */
 
+import { parseNonNegativeInteger } from '../util/numbers.js';
 import { nanoid } from 'nanoid';
 import type {
   FlowchartGraph,
@@ -387,8 +388,8 @@ function tokenize(input: string): Token[] {
         i++; // skip )
         const match = dims.match(/^(\d+)\s*[xX]\s*(\d+)$/);
         if (match) {
-          width = parseInt(match[1], 10);
-          height = parseInt(match[2], 10);
+          width = parseNonNegativeInteger(match[1], 'image width');
+          height = parseNonNegativeInteger(match[2], 'image height');
         }
       }
 
@@ -587,8 +588,8 @@ function parseImageDirective(value: string): PositionedImage | null {
       src: atMatch[1].trim(),
       position: {
         type: 'absolute',
-        x: parseInt(atMatch[2], 10),
-        y: parseInt(atMatch[3], 10),
+        x: parseNonNegativeInteger(atMatch[2], '@image x'),
+        y: parseNonNegativeInteger(atMatch[3], '@image y'),
       },
     };
   }
@@ -624,10 +625,11 @@ function parseScatterDirective(value: string): ScatterConfig | null {
   let height: number | undefined;
 
   for (let i = 1; i < parts.length; i++) {
-    const [key, val] = parts[i].split(':');
-    if (key === 'count' && val) count = parseInt(val, 10);
-    if (key === 'width' && val) width = parseInt(val, 10);
-    if (key === 'height' && val) height = parseInt(val, 10);
+    const [key, ...valueParts] = parts[i].split(':');
+    const value = valueParts.join(':');
+    if (key === 'count') count = parseNonNegativeInteger(value, '@scatter count');
+    if (key === 'width') width = parseNonNegativeInteger(value, '@scatter width');
+    if (key === 'height') height = parseNonNegativeInteger(value, '@scatter height');
   }
 
   return { src, count, width, height };
@@ -741,10 +743,7 @@ export function parseDSL(input: string): FlowchartGraph {
           options.direction = dir;
         }
       } else if (directive === 'spacing') {
-        const spacing = parseInt(value, 10);
-        if (!isNaN(spacing)) {
-          options.nodeSpacing = spacing;
-        }
+        options.nodeSpacing = parseNonNegativeInteger(value, '@spacing');
       } else if (directive === 'image') {
         const img = parseImageDirective(value);
         if (img) images.push(img);

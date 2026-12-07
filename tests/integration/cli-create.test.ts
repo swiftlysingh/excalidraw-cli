@@ -44,7 +44,7 @@ describe('CLI create options', () => {
     expect(result.stderr).toContain('Layout complete.');
   });
 
-  it('preserves input spacing unless --spacing is supplied', () => {
+  it.each(['200', '0xC8', '200.0', '+200'])('accepts --spacing %s over input spacing', (spacing) => {
     const inline = '@spacing 200\n[A] -> [B]\n[A] -> [C]';
     const inputSpacing = runCLI(['create', '--inline', inline, '--output', '-']);
     const sameExplicitSpacing = runCLI([
@@ -52,7 +52,7 @@ describe('CLI create options', () => {
       '--inline',
       inline,
       '--spacing',
-      '200',
+      spacing,
       '--output',
       '-',
     ]);
@@ -105,6 +105,7 @@ describe('CLI create options', () => {
     [['create', '--inline', '[A]', '--spacing', '   '], '--spacing must be'],
     [['create', '--inline', '[A]', '--spacing', '12px'], '--spacing must be'],
     [['create', '--inline', '[A]', '--spacing', '-1'], '--spacing must be'],
+    [['create', '--inline', '[A]', '--spacing', '1e3'], '--spacing must be'],
   ])('rejects invalid options: %j', (args, message) => {
     const result = runCLI(args);
 

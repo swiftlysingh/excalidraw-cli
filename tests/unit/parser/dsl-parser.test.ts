@@ -321,6 +321,23 @@ describe('DSL Parser', () => {
     });
   });
 
+  describe('integer directives', () => {
+    it('reads @spacing', () => {
+      expect(parseDSL('@spacing 200\n[A]').options.nodeSpacing).toBe(200);
+    });
+
+    it.each(['-5', '12px', '', '1e3'])('rejects @spacing %j instead of coercing it', (value) => {
+      expect(() => parseDSL(`@spacing ${value}\n[A]`)).toThrow('@spacing must be a non-negative integer');
+    });
+
+    it.each(['count:abc', 'width:1.5', 'height:-3', 'count:', 'width:2:3'])(
+      'rejects @scatter %s',
+      (arg) => {
+        expect(() => parseDSL(`@scatter star.png ${arg}\n[A]`)).toThrow('must be a non-negative integer');
+      }
+    );
+  });
+
   describe('scatter parsing', () => {
     it('should parse @scatter directive', () => {
       const result = parseDSL('@scatter snowflake.png count:20');
