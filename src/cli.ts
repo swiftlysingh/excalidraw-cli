@@ -9,15 +9,18 @@
 import { Command } from 'commander';
 import { readFileSync, writeFileSync } from 'fs';
 import { parseNonNegativeInteger } from './util/numbers.js';
-import { parseDSL } from './parser/dsl-parser.js';
-import { parseJSONString } from './parser/json-parser.js';
-import { parseDOT } from './parser/dot-parser.js';
+import {
+  inputFormatFromPath,
+  isInputFormat,
+  type InputFormat,
+  parseInput,
+} from './parser/parse-input.js';
 import { layoutGraph } from './layout/elk-layout.js';
 import { generateExcalidraw, serializeExcalidraw } from './generator/excalidraw-generator.js';
 import { convertImage, swapExtension } from './exporter/index.js';
 import type { ExportOptions } from './exporter/index.js';
 import type { ExcalidrawFile } from './types/excalidraw.js';
-import type { FlowchartGraph, FlowDirection } from './types/dsl.js';
+import { isFlowDirection } from './types/dsl.js';
 
 const program = new Command();
 const packageMetadata = JSON.parse(
@@ -33,6 +36,19 @@ function imageFormatFromOutputPath(outputPath: string): 'png' | 'svg' | null {
     return 'svg';
   }
   return null;
+}
+
+function resolveInputFormat(
+  declared: string,
+  formatExplicitlySet: boolean,
+  inputPath?: string
+): InputFormat {
+  const detected = !formatExplicitlySet && inputPath ? inputFormatFromPath(inputPath) : null;
+  const format = detected ?? declared;
+  if (!isInputFormat(format)) {
+    throw new Error('--format must be "dsl", "json", or "dot"');
+  }
+  return format;
 }
 
 program
@@ -65,7 +81,7 @@ program
       }
 
       let input: string;
-      let format = options.format;
+      let inputPath: string | undefined;
       const formatExplicitlySet = command.getOptionValueSource('format') === 'cli';
 
       // Get input from various sources
@@ -75,43 +91,25 @@ program
         input = readFileSync(0, 'utf-8'); // Read from stdin
       } else if (inputFile) {
         input = readFileSync(inputFile, 'utf-8');
-
-        // Auto-detect format from file extension (only if --format not explicitly set)
-        if (!formatExplicitlySet) {
-          if (inputFile.endsWith('.json')) {
-            format = 'json';
-          } else if (inputFile.endsWith('.dot') || inputFile.endsWith('.gv')) {
-            format = 'dot';
-          }
-        }
+        inputPath = inputFile;
       } else {
         console.error('Error: No input provided. Use --inline, --stdin, or provide an input file.');
         process.exit(1);
       }
+
+      const format = resolveInputFormat(options.format, formatExplicitlySet, inputPath);
 
       if (options.verbose) {
         console.error(`Input format: ${format}`);
         console.error(`Input length: ${input.length} characters`);
       }
 
-      if (!['dsl', 'json', 'dot'].includes(format)) {
-        throw new Error('--format must be "dsl", "json", or "dot"');
-      }
-
-      // Parse input
-      let graph: FlowchartGraph;
-      if (format === 'json') {
-        graph = parseJSONString(input);
-      } else if (format === 'dot') {
-        graph = parseDOT(input);
-      } else {
-        graph = parseDSL(input);
-      }
+      const graph = parseInput(input, format);
 
       // Apply CLI options
       if (options.direction) {
-        const dir = options.direction.toUpperCase() as FlowDirection;
-        if (!['TB', 'BT', 'LR', 'RL'].includes(dir)) {
+        const dir = options.direction.toUpperCase();
+        if (!isFlowDirection(dir)) {
           throw new Error('--direction must be "TB", "BT", "LR", or "RL"');
         }
         graph.options.direction = dir;
@@ -164,31 +162,9 @@ program
   .action((inputFile, options, command) => {
     try {
       const input = readFileSync(inputFile, 'utf-8');
-      let format = options.format;
       const formatExplicitlySet = command.getOptionValueSource('format') === 'cli';
-
-      // Auto-detect format from file extension (only if --format not explicitly set)
-      if (!formatExplicitlySet) {
-        if (inputFile.endsWith('.json')) {
-          format = 'json';
-        } else if (inputFile.endsWith('.dot') || inputFile.endsWith('.gv')) {
-          format = 'dot';
-        }
-      }
-
-      if (!['dsl', 'json', 'dot'].includes(format)) {
-        throw new Error('--format must be "dsl", "json", or "dot"');
-      }
-
-      // Parse input
-      let graph: FlowchartGraph;
-      if (format === 'json') {
-        graph = parseJSONString(input);
-      } else if (format === 'dot') {
-        graph = parseDOT(input);
-      } else {
-        graph = parseDSL(input);
-      }
+      const format = resolveInputFormat(options.format, formatExplicitlySet, inputFile);
+      const graph = parseInput(input, format);
 
       console.log('Parse successful!');
       console.log(`  Nodes: ${graph.nodes.length}`);

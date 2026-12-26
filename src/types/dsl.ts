@@ -2,9 +2,19 @@
  * Flowchart DSL Type Definitions
  */
 
-export type NodeType = 'rectangle' | 'diamond' | 'ellipse' | 'database' | 'image';
+export const NODE_TYPES = ['rectangle', 'diamond', 'ellipse', 'database', 'image'] as const;
+export type NodeType = (typeof NODE_TYPES)[number];
 
-export type FlowDirection = 'TB' | 'BT' | 'LR' | 'RL';
+export function isNodeType(value: unknown): value is NodeType {
+  return NODE_TYPES.some((type) => type === value);
+}
+
+export const FLOW_DIRECTIONS = ['TB', 'BT', 'LR', 'RL'] as const;
+export type FlowDirection = (typeof FLOW_DIRECTIONS)[number];
+
+export function isFlowDirection(value: unknown): value is FlowDirection {
+  return FLOW_DIRECTIONS.some((direction) => direction === value);
+}
 
 export type LayoutAlgorithm = 'layered' | 'tree' | 'force';
 
