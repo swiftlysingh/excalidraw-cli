@@ -21,7 +21,6 @@ import type {
 import { getImageDimensions } from '../factory/image-factory.js';
 import { calculateTextDimensions } from '../factory/text-factory.js';
 
-// ELK types
 interface ElkNode {
   id: string;
   width: number;
@@ -61,7 +60,6 @@ interface ElkGraph {
  * Calculate node dimensions based on label and type
  */
 function calculateNodeDimensions(node: GraphNode): { width: number; height: number } {
-  // Handle image nodes specially
   if (node.type === 'image' && node.image) {
     return getImageDimensions(node.image.src, node.image.width, node.image.height);
   }
@@ -80,7 +78,6 @@ function calculateNodeDimensions(node: GraphNode): { width: number; height: numb
     height = Math.max(height, 2 * (Math.ceil(label.height) + 20), 100);
   }
 
-  // Minimum dimensions based on node type
   const minDimensions: Record<string, { width: number; height: number }> = {
     rectangle: { width: 100, height: 60 },
     diamond: { width: 140, height: 100 },
@@ -144,7 +141,6 @@ function routeThroughLabel(points: Array<[number, number]>, x: number, y: number
 export async function layoutGraph(graph: FlowchartGraph): Promise<LayoutedGraph> {
   const elk = new ELK();
 
-  // Build ELK graph
   const elkGraph: ElkGraph = {
     id: 'root',
     layoutOptions: {
@@ -184,16 +180,13 @@ export async function layoutGraph(graph: FlowchartGraph): Promise<LayoutedGraph>
     })),
   };
 
-  // Run ELK layout
   const layoutResult = await elk.layout(elkGraph);
 
-  // Build node map for lookups
   const nodeMap = new Map<string, GraphNode>();
   for (const node of graph.nodes) {
     nodeMap.set(node.id, node);
   }
 
-  // Extract layouted nodes
   const layoutedNodes: LayoutedNode[] = [];
   const elkNodeMap = new Map<string, ElkNode>();
 
@@ -211,7 +204,6 @@ export async function layoutGraph(graph: FlowchartGraph): Promise<LayoutedGraph>
     }
   }
 
-  // Extract layouted edges
   const layoutedEdges: LayoutedEdge[] = [];
   for (const elkEdge of (layoutResult.edges as ElkEdge[]) || []) {
     const originalEdge = graph.edges.find((e) => e.id === elkEdge.id);
@@ -284,7 +276,6 @@ export async function layoutGraph(graph: FlowchartGraph): Promise<LayoutedGraph>
     });
   }
 
-  // Calculate total dimensions
   let maxX = 0;
   let maxY = 0;
   for (const node of layoutedNodes) {
@@ -295,7 +286,6 @@ export async function layoutGraph(graph: FlowchartGraph): Promise<LayoutedGraph>
   const canvasWidth = maxX + graph.options.padding;
   const canvasHeight = maxY + graph.options.padding;
 
-  // Resolve positioned images
   const layoutedImages = resolvePositionedImages(
     graph.images || [],
     layoutedNodes,
@@ -348,7 +338,6 @@ export function getAnchorOffset(
     case 'bottom-right':
       return { x: nodeWidth - imageWidth / 2, y: nodeHeight - imageHeight / 2 };
     default:
-      // Default to top-right
       return { x: nodeWidth - imageWidth / 2, y: -imageHeight / 2 };
   }
 }
@@ -365,7 +354,6 @@ function resolvePositionedImages(
   const result: LayoutedImage[] = [];
   const defaultSize = 50;
 
-  // Build node lookup by label
   const nodeByLabel = new Map<string, LayoutedNode>();
   for (const node of layoutedNodes) {
     nodeByLabel.set(node.label, node);
@@ -403,7 +391,6 @@ function resolvePositionedImages(
           height,
         });
       } else {
-        // Node not found, place at origin
         console.warn(`Node "${image.position.nodeLabel}" not found for positioned image`);
         result.push({
           id: image.id,

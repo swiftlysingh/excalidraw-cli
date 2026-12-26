@@ -50,11 +50,9 @@ interface Token {
   raw?: string;
   reversed?: boolean;
   bidirectional?: boolean;
-  // Image-specific properties
   imageSrc?: string;
   imageWidth?: number;
   imageHeight?: number;
-  // Decoration-specific properties
   decorationAnchor?: DecorationAnchor;
 }
 
@@ -338,26 +336,22 @@ function tokenize(input: string): Token[] {
       continue;
     }
 
-    // Skip whitespace (except newlines)
     if (input[i] === ' ' || input[i] === '\t' || input[i] === '\r') {
       i++;
       continue;
     }
 
-    // Newline
     if (input[i] === '\n') {
       tokens.push({ type: 'newline', value: '\n' });
       i++;
       continue;
     }
 
-    // Comment (skip rest of line)
     if (input[i] === '#') {
       while (i < len && input[i] !== '\n') i++;
       continue;
     }
 
-    // Image ![path] or ![path](WxH)
     if (input[i] === '!' && input[i + 1] === '[') {
       const startIndex = i;
       i += 2; // skip ![
@@ -374,7 +368,6 @@ function tokenize(input: string): Token[] {
       let width: number | undefined;
       let height: number | undefined;
 
-      // Check for optional dimensions (WxH)
       if (i < len && input[i] === '(') {
         i++; // skip (
         let dims = '';
@@ -437,7 +430,6 @@ function tokenize(input: string): Token[] {
       continue;
     }
 
-    // Database [[Label]]
     if (input[i] === '[' && input[i + 1] === '[') {
       const startIndex = i;
       i += 2;
@@ -454,7 +446,6 @@ function tokenize(input: string): Token[] {
       continue;
     }
 
-    // Rectangle [Label]
     if (input[i] === '[') {
       const startIndex = i;
       i++;
@@ -473,7 +464,6 @@ function tokenize(input: string): Token[] {
       continue;
     }
 
-    // Diamond {Label}
     if (input[i] === '{') {
       const startIndex = i;
       i++;
@@ -492,7 +482,6 @@ function tokenize(input: string): Token[] {
       continue;
     }
 
-    // Ellipse (Label)
     if (input[i] === '(') {
       const startIndex = i;
       i++;
@@ -511,7 +500,6 @@ function tokenize(input: string): Token[] {
       continue;
     }
 
-    // Dashed bidirectional arrow <-->
     if (
       input[i] === '<' &&
       input[i + 1] === '-' &&
@@ -523,42 +511,36 @@ function tokenize(input: string): Token[] {
       continue;
     }
 
-    // Dashed reverse arrow <--
     if (input[i] === '<' && input[i + 1] === '-' && input[i + 2] === '-') {
       tokens.push({ type: 'arrow', value: '<--', dashed: true, reversed: true });
       i += 3;
       continue;
     }
 
-    // Bidirectional arrow <->
     if (input[i] === '<' && input[i + 1] === '-' && input[i + 2] === '>') {
       tokens.push({ type: 'arrow', value: '<->', bidirectional: true });
       i += 3;
       continue;
     }
 
-    // Reverse arrow <-
     if (input[i] === '<' && input[i + 1] === '-') {
       tokens.push({ type: 'arrow', value: '<-', reversed: true });
       i += 2;
       continue;
     }
 
-    // Dashed arrow -->
     if (input[i] === '-' && input[i + 1] === '-' && input[i + 2] === '>') {
       tokens.push({ type: 'arrow', value: '-->', dashed: true });
       i += 3;
       continue;
     }
 
-    // Arrow ->
     if (input[i] === '-' && input[i + 1] === '>') {
       tokens.push({ type: 'arrow', value: '->' });
       i += 2;
       continue;
     }
 
-    // Quoted label "text" or 'text'
     if (input[i] === '"' || input[i] === "'") {
       const parsed = parseQuotedLabel(input, i);
       tokens.push({ type: 'label', value: parsed.value, raw: parsed.raw });
@@ -580,7 +562,6 @@ function tokenize(input: string): Token[] {
  *   @image path near (NodeLabel) anchor
  */
 function parseImageDirective(value: string): PositionedImage | null {
-  // Match: path at X,Y
   const atMatch = value.match(/^(.+?)\s+at\s+(\d+)\s*,\s*(\d+)$/i);
   if (atMatch) {
     return {
@@ -594,7 +575,6 @@ function parseImageDirective(value: string): PositionedImage | null {
     };
   }
 
-  // Match: path near (NodeLabel) [anchor]
   const nearMatch = value.match(/^(.+?)\s+near\s+\(([^)]+)\)(?:\s+(\S+))?$/i);
   if (nearMatch) {
     return {
@@ -654,14 +634,12 @@ export function parseDSL(input: string): FlowchartGraph {
   const scatter: ScatterConfig[] = [];
   let library: string | undefined;
 
-  // Helper to get or create node by label
   function getOrCreateNode(
     label: string,
     type: NodeType,
     imageData?: ImageSource,
     inlineStyle?: NodeStyle
   ): GraphNode {
-    // Use label as key for deduplication
     const key = getNodeKey(label, type);
     if (!nodes.has(key)) {
       const node: GraphNode = {
@@ -758,7 +736,6 @@ export function parseDSL(input: string): FlowchartGraph {
         const parts = value.trim().split(/\s+/);
         const stickerName = parts[0];
         if (stickerName) {
-          // Check for positioning (at or near)
           const restValue = parts.slice(1).join(' ');
           if (restValue.includes('at') || restValue.includes('near')) {
             const img = parseImageDirective(`sticker:${stickerName} ${restValue}`);
@@ -780,7 +757,6 @@ export function parseDSL(input: string): FlowchartGraph {
     }
 
     if (token.type === 'image') {
-      // Create an image node
       const imageData: ImageSource = {
         src: token.imageSrc!,
         width: token.imageWidth,
@@ -803,7 +779,6 @@ export function parseDSL(input: string): FlowchartGraph {
     }
 
     if (token.type === 'decorate') {
-      // Attach decoration to the last node
       if (lastNode) {
         if (!lastNode.decorations) {
           lastNode.decorations = [];
@@ -901,5 +876,4 @@ export function parseDSL(input: string): FlowchartGraph {
   return result;
 }
 
-// Re-export DEFAULT_LAYOUT_OPTIONS
 export { DEFAULT_LAYOUT_OPTIONS } from '../types/dsl.js';

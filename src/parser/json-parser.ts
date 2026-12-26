@@ -27,7 +27,6 @@ function isValidNodeType(type: string): type is NodeType {
 export function parseJSON(input: FlowchartInput): FlowchartGraph {
   const nodeMap = new Map<string, GraphNode>();
 
-  // Process nodes
   for (const nodeInput of input.nodes) {
     const type = isValidNodeType(nodeInput.type) ? nodeInput.type : 'rectangle';
 
@@ -41,7 +40,6 @@ export function parseJSON(input: FlowchartInput): FlowchartGraph {
     nodeMap.set(nodeInput.id, node);
   }
 
-  // Process edges
   const edges: GraphEdge[] = input.edges.map((edgeInput) => {
     const sourceNode = nodeMap.get(edgeInput.from);
     const targetNode = nodeMap.get(edgeInput.to);
@@ -62,7 +60,6 @@ export function parseJSON(input: FlowchartInput): FlowchartGraph {
     };
   });
 
-  // Merge options with defaults
   const options = {
     ...DEFAULT_LAYOUT_OPTIONS,
     ...input.options,
@@ -90,5 +87,4 @@ export function parseJSONString(jsonString: string): FlowchartGraph {
   }
 }
 
-// Re-export
 export { DEFAULT_LAYOUT_OPTIONS } from '../types/dsl.js';

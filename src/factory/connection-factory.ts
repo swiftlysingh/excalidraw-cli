@@ -41,11 +41,9 @@ export function createArrow(
 ): ExcalidrawArrow {
   const styleProps = mapEdgeStyle(edge.style);
 
-  // Use the source point as arrow position
   const x = edge.sourcePoint.x;
   const y = edge.sourcePoint.y;
 
-  // Calculate bounding box for width/height
   let minX = 0,
     maxX = 0,
     minY = 0,
@@ -106,7 +104,6 @@ export function createArrowWithBindings(
 ): ExcalidrawArrow {
   const styleProps = mapEdgeStyle(style);
 
-  // Calculate bounding box
   let minX = 0,
     maxX = 0,
     minY = 0,

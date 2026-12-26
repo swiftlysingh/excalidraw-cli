@@ -58,12 +58,10 @@ function generateScatteredImages(
       const fileId = generateFileId();
       const imageId = nanoid(10);
 
-      // Create file data
       const fileData = createFileData(config.src, fileId, libraryPath);
       if (fileData) {
         files[fileId] = fileData;
 
-        // Create image element
         const imageElement = createPositionedImageElement(
           { id: imageId, src: config.src, x, y, width, height },
           fileId,
@@ -84,7 +82,6 @@ export function generateExcalidraw(graph: LayoutedGraph): ExcalidrawFile {
   const elements: ExcalidrawElement[] = [];
   const files: Record<string, ExcalidrawFileData> = {};
 
-  // Generate scattered images (from @scatter directives)
   if (graph.scatter && graph.scatter.length > 0) {
     generateScatteredImages(
       graph.scatter,
@@ -97,7 +94,6 @@ export function generateExcalidraw(graph: LayoutedGraph): ExcalidrawFile {
     );
   }
 
-  // Build a map of node IDs to nodes for quick lookup
   const nodeMap = new Map<string, LayoutedNode>();
   for (const node of graph.nodes) {
     nodeMap.set(node.id, node);
@@ -134,10 +130,8 @@ export function generateExcalidraw(graph: LayoutedGraph): ExcalidrawFile {
     }
   }
 
-  // Create elements for nodes
   for (const node of graph.nodes) {
     if (node.type === 'image' && node.image) {
-      // Create image element
       const fileId = generateFileId();
       const fileData = createFileData(node.image.src, fileId, graph.library);
       if (fileData) {
@@ -161,7 +155,6 @@ export function generateExcalidraw(graph: LayoutedGraph): ExcalidrawFile {
       ];
       elements.push(createNode(node, boundElements, shapeIndex), textElement);
 
-      // Create decoration images for this node
       if (node.decorations) {
         for (const decoration of node.decorations) {
           const dims = getImageDimensions(decoration.src, decoration.width, decoration.height);
@@ -194,7 +187,6 @@ export function generateExcalidraw(graph: LayoutedGraph): ExcalidrawFile {
     }
   }
 
-  // Create arrow elements for edges
   for (const edge of graph.edges) {
     const sourceNode = nodeMap.get(edge.source);
     const targetNode = nodeMap.get(edge.target);
@@ -204,7 +196,6 @@ export function generateExcalidraw(graph: LayoutedGraph): ExcalidrawFile {
       continue;
     }
 
-    // Create arrow with bound text if it has a label
     const labelId = edge.label ? nextLabelId(edge.id) : undefined;
     const boundElements = labelId ? [{ id: labelId, type: 'text' as const }] : undefined;
     const arrowElement = createArrow(edge, sourceNode, targetNode, boundElements, nextIndex());
@@ -212,7 +203,6 @@ export function generateExcalidraw(graph: LayoutedGraph): ExcalidrawFile {
     if (missingImageNodes.has(edge.target)) arrowElement.endBinding = null;
     elements.push(arrowElement);
 
-    // Create text label for the edge if it has one
     if (edge.label) {
       const textElement = createEdgeLabel(
         edge.label,
@@ -226,7 +216,6 @@ export function generateExcalidraw(graph: LayoutedGraph): ExcalidrawFile {
     }
   }
 
-  // Create positioned images (from @image directives)
   if (graph.images) {
     for (const image of graph.images) {
       const fileId = generateFileId();
@@ -256,5 +245,4 @@ export function serializeExcalidraw(file: ExcalidrawFile, pretty = true): string
   return JSON.stringify(file, null, pretty ? 2 : undefined);
 }
 
-// Re-export
 export { DEFAULT_APP_STATE } from '../types/excalidraw.js';

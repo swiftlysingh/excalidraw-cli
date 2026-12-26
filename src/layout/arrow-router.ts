@@ -15,11 +15,9 @@ export function calculateBindingPoint(
   node: LayoutedNode,
   arrowPoint: { x: number; y: number }
 ): ExcalidrawArrowBinding {
-  // Calculate relative position
   const relX = (arrowPoint.x - node.x) / node.width;
   const relY = (arrowPoint.y - node.y) / node.height;
 
-  // Clamp to valid range [0, 1]
   const fixedX = Math.max(0, Math.min(1, relX));
   const fixedY = Math.max(0, Math.min(1, relY));
 
@@ -68,7 +66,6 @@ export function findEdgeConnectionPoint(
   const centerX = node.x + node.width / 2;
   const centerY = node.y + node.height / 2;
 
-  // Calculate angle from center to fromPoint
   const dx = fromPoint.x - centerX;
   const dy = fromPoint.y - centerY;
   const angle = Math.atan2(dy, dx);
@@ -85,25 +82,21 @@ export function findEdgeConnectionPoint(
   let relY: number;
 
   if (angle >= -Math.PI / 4 && angle < Math.PI / 4) {
-    // Connect to right edge
     x = node.x + node.width;
     y = centerY;
     relX = 1;
     relY = 0.5;
   } else if (angle >= Math.PI / 4 && angle < (3 * Math.PI) / 4) {
-    // Connect to bottom edge
     x = centerX;
     y = node.y + node.height;
     relX = 0.5;
     relY = 1;
   } else if (angle >= (-3 * Math.PI) / 4 && angle < -Math.PI / 4) {
-    // Connect to top edge
     x = centerX;
     y = node.y;
     relX = 0.5;
     relY = 0;
   } else {
-    // Connect to left edge
     x = node.x;
     y = centerY;
     relX = 0;

@@ -4,7 +4,6 @@
  * Create Excalidraw flowcharts programmatically.
  */
 
-// Type exports
 export type {
   FlowchartGraph,
   FlowchartInput,
@@ -31,25 +30,19 @@ export type {
   ExcalidrawAppState,
 } from './types/excalidraw.js';
 
-// Parser exports
 export { parseDSL } from './parser/dsl-parser.js';
 export { parseDOT } from './parser/dot-parser.js';
 export { parseJSON, parseJSONString } from './parser/json-parser.js';
 
-// Layout exports
 export { layoutGraph } from './layout/elk-layout.js';
 
-// Generator exports
 export { generateExcalidraw, serializeExcalidraw } from './generator/excalidraw-generator.js';
 
-// Factory exports (for advanced usage)
 export { createNode, createArrow, createText } from './factory/index.js';
 
-// Exporter exports
 export { convertToSVG, convertToPNG, convertImage, swapExtension, DEFAULT_EXPORT_OPTIONS } from './exporter/index.js';
 export type { ExportOptions } from './exporter/index.js';
 
-// Default options
 export { DEFAULT_LAYOUT_OPTIONS } from './types/dsl.js';
 export { DEFAULT_APP_STATE, DEFAULT_ELEMENT_STYLE } from './types/excalidraw.js';
 
