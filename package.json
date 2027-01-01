@@ -64,7 +64,7 @@
     "commander": "^12.1.0",
     "elkjs": "^0.12.2",
     "jsdom": "^29.1.1",
-    "nanoid": "^5.0.9",
+    "nanoid": "^6.0.2",
     "ts-graphviz": "^3.0.6"
   },
   "devDependencies": {
