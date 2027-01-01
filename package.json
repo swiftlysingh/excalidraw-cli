@@ -61,7 +61,7 @@
   "dependencies": {
     "@excalidraw/utils": "0.1.5",
     "@resvg/resvg-js": "^2.6.2",
-    "commander": "^12.1.0",
+    "commander": "^15.1.0",
     "elkjs": "^0.12.2",
     "jsdom": "^29.1.1",
     "nanoid": "^5.0.9",
